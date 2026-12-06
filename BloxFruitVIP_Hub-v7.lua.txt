@@ -1,0 +1,2870 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+local CollectionService = game:GetService("CollectionService")
+local TeleportService = game:GetService("TeleportService")
+local VirtualUser = game:GetService("VirtualUser")
+local Lighting = game:GetService("Lighting")
+local CoreGui = (typeof(gethui) == "function" and gethui()) or game:GetService("CoreGui")
+
+local LocalPlayer = Players.LocalPlayer
+
+do
+    local env = (typeof(getgenv) == "function" and getgenv()) or _G
+    env.cloneref = env.cloneref or function(ref) return ref end
+    env.sethiddenproperty = env.sethiddenproperty or function(inst, prop, val) pcall(function() inst[prop] = val end) end
+    env.gethiddenproperty = env.gethiddenproperty or function(inst, prop) local ok, v = pcall(function() return inst[prop] end) return ok and v or nil end
+    env.fireclickdetector = env.fireclickdetector or function(det) pcall(function() if det and det:IsA("ClickDetector") then det:InputBegan(Enum.UserInputType.MouseButton1) end end) end
+    env.fireproximityprompt = env.fireproximityprompt or function(prompt)
+        pcall(function()
+            if prompt and prompt:IsA("ProximityPrompt") then
+                prompt:InputBegan(Enum.UserInputType.MouseButton1)
+                task.wait((prompt.HoldDuration or 0) + 0.05)
+                prompt:InputEnded(Enum.UserInputType.MouseButton1)
+            end
+        end)
+    end
+end
+
+local FolderName = "BloxFruitVIP_Config"
+local SaveFileName = LocalPlayer.Name .. "_Config.json"
+getgenv().Settings = getgenv().Settings or {}
+local Settings = getgenv().Settings
+
+local function SaveSettings()
+    pcall(function()
+        if makefolder and not isfolder(FolderName) then makefolder(FolderName) end
+        if writefile then
+            writefile(FolderName .. "/" .. SaveFileName, HttpService:JSONEncode(Settings))
+        end
+    end)
+end
+
+local function LoadSettings()
+    pcall(function()
+        if isfile and isfile(FolderName .. "/" .. SaveFileName) then
+            local data = HttpService:JSONDecode(readfile(FolderName .. "/" .. SaveFileName))
+            if type(data) == "table" then
+                for k, v in pairs(data) do Settings[k] = v end
+            end
+        end
+    end)
+end
+LoadSettings()
+
+local function ResetSettings()
+    for k in pairs(Settings) do
+        Settings[k] = nil
+    end
+    pcall(function()
+        if isfile and isfile(FolderName .. "/" .. SaveFileName) and delfile then
+            delfile(FolderName .. "/" .. SaveFileName)
+        end
+    end)
+end
+
+local function ShowLoadingProgress()
+    if CoreGui:FindFirstChild("BloxFruitVIPLoading") then
+        CoreGui.BloxFruitVIPLoading:Destroy()
+    end
+
+    local ScreenGui = Instance.new("ScreenGui")
+    ScreenGui.Name = "BloxFruitVIPLoading"
+    ScreenGui.IgnoreGuiInset = true
+    ScreenGui.ResetOnSpawn = false
+    ScreenGui.DisplayOrder = 1000
+    ScreenGui.Parent = CoreGui
+
+    local Frame = Instance.new("Frame", ScreenGui)
+    Frame.AnchorPoint = Vector2.new(0.5, 0)
+    Frame.Position = UDim2.new(0.5, 0, 0, 18)
+    Frame.Size = UDim2.new(0, 110, 0, 28)
+    Frame.BackgroundColor3 = Color3.fromRGB(10, 11, 16)
+    Frame.BackgroundTransparency = 1
+    Frame.BorderSizePixel = 0
+    Frame.ClipsDescendants = true
+
+    local Corner = Instance.new("UICorner", Frame)
+    Corner.CornerRadius = UDim.new(0, 18)
+
+    local Stroke = Instance.new("UIStroke", Frame)
+    Stroke.Color = Color3.fromRGB(0, 212, 255)
+    Stroke.Transparency = 1
+    Stroke.Thickness = 1
+
+    local Title = Instance.new("TextLabel", Frame)
+    Title.Position = UDim2.new(0, 16, 0, 7)
+    Title.Size = UDim2.new(0, 210, 0, 20)
+    Title.BackgroundTransparency = 1
+    Title.TextTransparency = 1
+    Title.Text = "Blox Fruit VIP v7"
+    Title.Font = Enum.Font.GothamSemibold
+    Title.TextSize = 13
+    Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Title.TextXAlignment = Enum.TextXAlignment.Left
+
+    local Percent = Instance.new("TextLabel", Frame)
+    Percent.Position = UDim2.new(1, -76, 0, 7)
+    Percent.Size = UDim2.new(0, 60, 0, 20)
+    Percent.BackgroundTransparency = 1
+    Percent.TextTransparency = 1
+    Percent.Text = "0%"
+    Percent.Font = Enum.Font.GothamBold
+    Percent.TextSize = 13
+    Percent.TextColor3 = Color3.fromRGB(0, 212, 255)
+    Percent.TextXAlignment = Enum.TextXAlignment.Right
+
+    local BarBg = Instance.new("Frame", Frame)
+    BarBg.Position = UDim2.new(0, 16, 0, 36)
+    BarBg.Size = UDim2.new(1, -32, 0, 4)
+    BarBg.BackgroundColor3 = Color3.fromRGB(30, 35, 50)
+    BarBg.BackgroundTransparency = 1
+    BarBg.BorderSizePixel = 0
+    Instance.new("UICorner", BarBg).CornerRadius = UDim.new(1, 0)
+
+    local BarFill = Instance.new("Frame", BarBg)
+    BarFill.Size = UDim2.new(0.05, 0, 1, 0)
+    BarFill.BackgroundColor3 = Color3.fromRGB(0, 212, 255)
+    BarFill.BackgroundTransparency = 1
+    BarFill.BorderSizePixel = 0
+    Instance.new("UICorner", BarFill).CornerRadius = UDim.new(1, 0)
+
+    TweenService:Create(Frame, TweenInfo.new(0.45, Enum.EasingStyle.Back), {Size = UDim2.new(0, 310, 0, 52), BackgroundTransparency = 0.05}):Play()
+    TweenService:Create(Stroke, TweenInfo.new(0.45), {Transparency = 0.4}):Play()
+    TweenService:Create(Title, TweenInfo.new(0.35), {TextTransparency = 0}):Play()
+    TweenService:Create(Percent, TweenInfo.new(0.35), {TextTransparency = 0}):Play()
+    TweenService:Create(BarBg, TweenInfo.new(0.35), {BackgroundTransparency = 0}):Play()
+    TweenService:Create(BarFill, TweenInfo.new(0.35), {BackgroundTransparency = 0}):Play()
+
+    task.spawn(function()
+        for i = 1, 100, 20 do
+            Percent.Text = i .. "%"
+            TweenService:Create(BarFill, TweenInfo.new(0.15), {Size = UDim2.new(i / 100, 0, 1, 0)}):Play()
+            task.wait(0.1)
+        end
+        Percent.Text = "Ready"
+        TweenService:Create(BarFill, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 1, 0)}):Play()
+        task.wait(0.45)
+        TweenService:Create(Frame, TweenInfo.new(0.35), {Size = UDim2.new(0, 110, 0, 28), BackgroundTransparency = 1}):Play()
+        TweenService:Create(Stroke, TweenInfo.new(0.35), {Transparency = 1}):Play()
+        TweenService:Create(Title, TweenInfo.new(0.2), {TextTransparency = 1}):Play()
+        TweenService:Create(Percent, TweenInfo.new(0.2), {TextTransparency = 1}):Play()
+        TweenService:Create(BarBg, TweenInfo.new(0.2), {BackgroundTransparency = 1}):Play()
+        TweenService:Create(BarFill, TweenInfo.new(0.2), {BackgroundTransparency = 1}):Play()
+        task.wait(0.4)
+        ScreenGui:Destroy()
+    end)
+end
+ShowLoadingProgress()
+
+local World1 = (game.PlaceId == 2753915549 or game.PlaceId == 85211729168715)
+local World2 = (game.PlaceId == 4442272183 or game.PlaceId == 79091703265657)
+local World3 = (game.PlaceId == 7449423635 or game.PlaceId == 100117331123089)
+
+local function GetCommF()
+    local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+    if remotes then
+        return remotes:FindFirstChild("CommF_") or remotes:FindFirstChild("CommF")
+    end
+    return nil
+end
+
+local function RemoteCommF(...)
+    local args = {...}
+    local comm = GetCommF()
+    if not comm then return nil end
+    local ok, res = pcall(function()
+        return comm:InvokeServer(unpack(args))
+    end)
+    return ok and res or nil
+end
+
+local function SendWebhook(eventTitle, details)
+    if not Settings.EnableWebhook or not Settings.WebhookUrl or Settings.WebhookUrl == "" then return end
+    local dedupKey = tostring(eventTitle) .. "::" .. tostring(details)
+    if not CanSendWebhookKey(dedupKey) then return end
+    pcall(function()
+        local req = (typeof(request) == "function" and request) or (typeof(http_request) == "function" and http_request) or (syn and syn.request)
+        if not req then return end
+        local payload = {
+            embeds = {{
+                title = "Blox Fruit VIP · " .. tostring(eventTitle),
+                description = tostring(details),
+                color = 2145535,
+                fields = {
+                    {name = "Player", value = LocalPlayer.Name, inline = true},
+                    {name = "Sea", value = World1 and "Sea 1" or World2 and "Sea 2" or World3 and "Sea 3" or "Unknown", inline = true},
+                    {name = "JobId", value = tostring(game.JobId), inline = false}
+                },
+                footer = {text = "Blox Fruit VIP v7 Logger"}
+            }}
+        }
+        req({
+            Url = Settings.WebhookUrl,
+            Method = "POST",
+            Headers = {["Content-Type"] = "application/json"},
+            Body = HttpService:JSONEncode(payload)
+        })
+    end)
+end
+
+local function HopLowServer()
+    pcall(function()
+        local res = HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"))
+        for _, srv in ipairs(res.data or {}) do
+            if srv.id ~= game.JobId and srv.playing and srv.playing <= 5 then
+                TeleportService:TeleportToPlaceInstance(game.PlaceId, srv.id, LocalPlayer)
+                break
+            end
+        end
+    end)
+end
+
+local function JoinTeam(teamName)
+    if not LocalPlayer.Team or LocalPlayer.Team.Name ~= teamName then
+        RemoteCommF("SetTeam", teamName)
+    end
+end
+JoinTeam(Settings.JoinTeam or "Pirates")
+
+
+local LastAttackTime = 0
+local AttackCooldown = 0.14
+local LastSkillTimes = {Z = 0, X = 0, C = 0, V = 0, Q = 0, Y = 0}
+local LastSentWebhookCache = {}
+local WebhookCooldown = 25
+
+local function CanSendWebhookKey(key)
+    local now = os.clock()
+    if LastSentWebhookCache[key] and (now - LastSentWebhookCache[key]) < WebhookCooldown then
+        return false
+    end
+    LastSentWebhookCache[key] = now
+    return true
+end
+
+local function GetValidChar()
+    local char = LocalPlayer.Character
+    if not char or not char.Parent then return nil, nil, nil end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hrp or not hum or hum.Health <= 0 then return nil, nil, nil end
+    return char, hrp, hum
+end
+
+local function FindRemoteDeep(parent, names)
+    if not parent then return nil end
+    for _, name in ipairs(names) do
+        local direct = parent:FindFirstChild(name, true)
+        if direct then return direct end
+    end
+    return nil
+end
+
+local CachedCommF = nil
+local function GetCommF()
+    if CachedCommF and CachedCommF.Parent then return CachedCommF end
+    local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+    CachedCommF = FindRemoteDeep(remotes, {"CommF_", "CommF"}) or FindRemoteDeep(ReplicatedStorage, {"CommF_", "CommF"})
+    return CachedCommF
+end
+
+local function RemoteCommF(...)
+    local args = {...}
+    local comm = GetCommF()
+    if not comm then return nil end
+    local ok, res = pcall(function()
+        if comm:IsA("RemoteFunction") then
+            return comm:InvokeServer(unpack(args))
+        elseif comm:IsA("RemoteEvent") then
+            comm:FireServer(unpack(args))
+            return true
+        end
+    end)
+    return ok and res or nil
+end
+
+local function IsValidLivingMob(mob)
+    if not mob or not mob.Parent or mob == LocalPlayer.Character then return false end
+    local hum = mob:FindFirstChildOfClass("Humanoid")
+    local hrp = mob:FindFirstChild("HumanoidRootPart") or mob.PrimaryPart
+    if not hum or not hrp or not hrp.Parent then return false end
+    if hum.Health <= 0 or hum.MaxHealth <= 0 then return false end
+    return true, hum, hrp
+end
+
+local function GetMobRoot(mob)
+    if not mob then return nil end
+    return mob:FindFirstChild("HumanoidRootPart") or mob.PrimaryPart
+end
+
+local function IsPlayerSafeZone(player)
+    if not player or not player.Character then return false end
+    local hrp = player.Character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return false end
+    local safeAttr = player:GetAttribute("SafeZone") or player:GetAttribute("InSafeZone")
+    if safeAttr == true then return true end
+    return false
+end
+
+local function EnsureEquippedTool(wType)
+    local char, _, hum = GetValidChar()
+    if not char or not hum then return nil end
+    local currentTool = char:FindFirstChildOfClass("Tool")
+    if currentTool then
+        if not wType then return currentTool end
+        if wType == "Melee" and (currentTool.ToolTip == "Melee" or currentTool.Name == "Combat") then return currentTool end
+        if currentTool.ToolTip == wType then return currentTool end
+    end
+    local targetName = FindWeaponByType(wType or Settings.SelectWeapon or "Melee")
+    if targetName then
+        local bp = LocalPlayer:FindFirstChild("Backpack")
+        local tool = bp and bp:FindFirstChild(targetName)
+        if tool and tool:IsA("Tool") then
+            pcall(function() hum:EquipTool(tool) end)
+            return tool
+        end
+    end
+    return currentTool
+end
+
+local function SmartHoverCFrame(targetPos, heightOffset)
+    local offset = heightOffset or 16
+    local hoverPos = targetPos + Vector3.new(0, offset, 0)
+    return CFrame.lookAt(hoverPos, targetPos)
+end
+
+local function GetQuestData()
+    local MyLevel = LocalPlayer.Data.Level.Value
+    local Mon, LevelQuest, NameQuest, NameMon, CFrameQuest, CFrameMon
+    if World1 then
+        if MyLevel <= 9 then
+            Mon, LevelQuest, NameQuest, NameMon = "Bandit", 1, "BanditQuest1", "Bandit"
+            CFrameQuest = CFrame.new(1051.8, 14.5, 1557.7)
+            CFrameMon = CFrame.new(928.0, 13.2, 1597.3)
+        elseif MyLevel <= 14 then
+            Mon, LevelQuest, NameQuest, NameMon = "Monkey", 1, "JungleQuest", "Monkey"
+            CFrameQuest = CFrame.new(-1679.8, 48.7, 175.6)
+            CFrameMon = CFrame.new(-1299.4, 17.6, 81.4)
+        elseif MyLevel <= 29 then
+            Mon, LevelQuest, NameQuest, NameMon = "Gorilla", 2, "JungleQuest", "Gorilla"
+            CFrameQuest = CFrame.new(-1679.8, 48.7, 175.6)
+            CFrameMon = CFrame.new(-1129.8, 40.4, -525.4)
+        elseif MyLevel <= 39 then
+            Mon, LevelQuest, NameQuest, NameMon = "Pirate", 1, "BuggyQuest1", "Pirate"
+            CFrameQuest = CFrame.new(-1151.6, 16.6, 3863.1)
+            CFrameMon = CFrame.new(-1285.1, 16.0, 3887.0)
+        elseif MyLevel <= 59 then
+            Mon, LevelQuest, NameQuest, NameMon = "Brute", 2, "BuggyQuest1", "Brute"
+            CFrameQuest = CFrame.new(-1151.6, 16.6, 3863.1)
+            CFrameMon = CFrame.new(-1094.9, 26.0, 4442.9)
+        elseif MyLevel <= 74 then
+            Mon, LevelQuest, NameQuest, NameMon = "Desert Bandit", 1, "DesertQuest", "Desert Bandit"
+            CFrameQuest = CFrame.new(931.4, 4.7, 4198.2)
+            CFrameMon = CFrame.new(924.8, 6.4, 4481.5)
+        elseif MyLevel <= 89 then
+            Mon, LevelQuest, NameQuest, NameMon = "Desert Officer", 2, "DesertQuest", "Desert Officer"
+            CFrameQuest = CFrame.new(931.4, 4.7, 4198.2)
+            CFrameMon = CFrame.new(1615.5, 14.2, 4187.4)
+        elseif MyLevel <= 99 then
+            Mon, LevelQuest, NameQuest, NameMon = "Snow Bandit", 1, "SnowQuest", "Snow Bandit"
+            CFrameQuest = CFrame.new(1400.6, 77.4, -1311.3)
+            CFrameMon = CFrame.new(1431.8, 78.0, -1444.9)
+        elseif MyLevel <= 119 then
+            Mon, LevelQuest, NameQuest, NameMon = "Snowman", 2, "SnowQuest", "Snowman"
+            CFrameQuest = CFrame.new(1400.6, 77.4, -1311.3)
+            CFrameMon = CFrame.new(1246.8, 98.3, -1555.7)
+        elseif MyLevel <= 149 then
+            Mon, LevelQuest, NameQuest, NameMon = "Chief Petty Officer", 1, "MarineQuest2", "Chief Petty Officer"
+            CFrameQuest = CFrame.new(-4699.3, 4.7, 4227.6)
+            CFrameMon = CFrame.new(-4763.7, 13.4, 4288.8)
+        elseif MyLevel <= 174 then
+            Mon, LevelQuest, NameQuest, NameMon = "Sky Bandit", 1, "SkyQuest", "Sky Bandit"
+            CFrameQuest = CFrame.new(-4750.2, 966.1, -748.2)
+            CFrameMon = CFrame.new(-5221.6, 280.7, -1068.6)
+        elseif MyLevel <= 189 then
+            Mon, LevelQuest, NameQuest, NameMon = "Dark Master", 2, "SkyQuest", "Dark Master"
+            CFrameQuest = CFrame.new(-4750.2, 966.1, -748.2)
+            CFrameMon = CFrame.new(-5206.8, 502.9, -348.5)
+        elseif MyLevel <= 209 then
+            Mon, LevelQuest, NameQuest, NameMon = "Prisoner", 1, "PrisonerQuest", "Prisoner"
+            CFrameQuest = CFrame.new(5208.3, 18.9, 736.6)
+            CFrameMon = CFrame.new(5278.6, 8.0, 391.6)
+        elseif MyLevel <= 249 then
+            Mon, LevelQuest, NameQuest, NameMon = "Dangerous Prisoner", 2, "PrisonerQuest", "Dangerous Prisoner"
+            CFrameQuest = CFrame.new(5208.3, 18.9, 736.6)
+            CFrameMon = CFrame.new(5188.9, 9.1, 1058.1)
+        elseif MyLevel <= 274 then
+            Mon, LevelQuest, NameQuest, NameMon = "Toga Warrior", 1, "ColosseumQuest", "Toga Warrior"
+            CFrameQuest = CFrame.new(-1342.3, 11.2, -2928.6)
+            CFrameMon = CFrame.new(-1820.2, 51.6, -2740.6)
+        elseif MyLevel <= 299 then
+            Mon, LevelQuest, NameQuest, NameMon = "Gladiator", 2, "ColosseumQuest", "Gladiator"
+            CFrameQuest = CFrame.new(-1342.3, 11.2, -2928.6)
+            CFrameMon = CFrame.new(-1292.8, 56.3, -3339.0)
+        elseif MyLevel <= 324 then
+            Mon, LevelQuest, NameQuest, NameMon = "Military Soldier", 1, "MagmaQuest", "Military Soldier"
+            CFrameQuest = CFrame.new(-5308.9, 17.0, 8482.7)
+            CFrameMon = CFrame.new(-5418.5, 17.1, 8421.1)
+        elseif MyLevel <= 374 then
+            Mon, LevelQuest, NameQuest, NameMon = "Military Spy", 2, "MagmaQuest", "Military Spy"
+            CFrameQuest = CFrame.new(-5308.9, 17.0, 8482.7)
+            CFrameMon = CFrame.new(-5714.9, 76.0, 8834.9)
+        elseif MyLevel <= 399 then
+            Mon, LevelQuest, NameQuest, NameMon = "Fishman Warrior", 1, "FishmanQuest", "Fishman Warrior"
+            CFrameQuest = CFrame.new(61406.2, 24.5, 1626.8)
+            CFrameMon = CFrame.new(60736.8, 23.6, 1396.3)
+        elseif MyLevel <= 449 then
+            Mon, LevelQuest, NameQuest, NameMon = "Fishman Commando", 2, "FishmanQuest", "Fishman Commando"
+            CFrameQuest = CFrame.new(61406.2, 24.5, 1626.8)
+            CFrameMon = CFrame.new(61922.6, 18.4, 1493.9)
+        elseif MyLevel <= 474 then
+            Mon, LevelQuest, NameQuest, NameMon = "God's Guard", 1, "SkyExp1Quest", "God's Guard"
+            CFrameQuest = CFrame.new(-4820.9, 936.8, -1152.0)
+            CFrameMon = CFrame.new(-4227.3, 1088.0, -567.6)
+        elseif MyLevel <= 524 then
+            Mon, LevelQuest, NameQuest, NameMon = "Shanda", 2, "SkyExp1Quest", "Shanda"
+            CFrameQuest = CFrame.new(-4820.9, 936.8, -1152.0)
+            CFrameMon = CFrame.new(-5956.5, 5467.8, 1750.6)
+        elseif MyLevel <= 549 then
+            Mon, LevelQuest, NameQuest, NameMon = "Royal Squad", 1, "SkyExp2Quest", "Royal Squad"
+            CFrameQuest = CFrame.new(-5949.1, 5467.9, 2086.5)
+            CFrameMon = CFrame.new(-6690.0, 5551.4, 1318.3)
+        elseif MyLevel <= 624 then
+            Mon, LevelQuest, NameQuest, NameMon = "Royal Soldier", 2, "SkyExp2Quest", "Royal Soldier"
+            CFrameQuest = CFrame.new(-5949.1, 5467.9, 2086.5)
+            CFrameMon = CFrame.new(-7138.5, 5541.1, 1050.8)
+        elseif MyLevel <= 649 then
+            Mon, LevelQuest, NameQuest, NameMon = "Galley Pirate", 1, "FountainQuest", "Galley Pirate"
+            CFrameQuest = CFrame.new(5263.5, 74.9, 4087.6)
+            CFrameMon = CFrame.new(5670.7, 79.5, 4074.5)
+        else
+            Mon, LevelQuest, NameQuest, NameMon = "Galley Captain", 2, "FountainQuest", "Galley Captain"
+            CFrameQuest = CFrame.new(5263.5, 74.9, 4087.6)
+            CFrameMon = CFrame.new(5385.5, 77.3, 4851.1)
+        end
+    elseif World2 then
+        if MyLevel <= 724 then
+            Mon, LevelQuest, NameQuest, NameMon = "Raider", 1, "Area1Quest", "Raider"
+            CFrameQuest = CFrame.new(-628.8, 3.6, 1512.5)
+            CFrameMon = CFrame.new(-728.3, 52.7, 2345.7)
+        elseif MyLevel <= 774 then
+            Mon, LevelQuest, NameQuest, NameMon = "Mercenary", 2, "Area1Quest", "Mercenary"
+            CFrameQuest = CFrame.new(-628.8, 3.6, 1512.5)
+            CFrameMon = CFrame.new(-1004.3, 80.1, 1424.6)
+        elseif MyLevel <= 799 then
+            Mon, LevelQuest, NameQuest, NameMon = "Swan Pirate", 1, "Area2Quest", "Swan Pirate"
+            CFrameQuest = CFrame.new(873.6, 1.8, 1322.4)
+            CFrameMon = CFrame.new(928.0, 13.2, 1597.3)
+        elseif MyLevel <= 874 then
+            Mon, LevelQuest, NameQuest, NameMon = "Factory Staff", 2, "Area2Quest", "Factory Staff"
+            CFrameQuest = CFrame.new(873.6, 1.8, 1322.4)
+            CFrameMon = CFrame.new(73.0, 81.8, -27.4)
+        elseif MyLevel <= 899 then
+            Mon, LevelQuest, NameQuest, NameMon = "Marine Lieutenant", 1, "MarineQuest3", "Marine Lieutenant"
+            CFrameQuest = CFrame.new(-2440.7, 71.7, -3216.0)
+            CFrameMon = CFrame.new(-2821.3, 75.8, -3070.0)
+        elseif MyLevel <= 949 then
+            Mon, LevelQuest, NameQuest, NameMon = "Marine Captain", 2, "MarineQuest3", "Marine Captain"
+            CFrameQuest = CFrame.new(-2440.7, 71.7, -3216.0)
+            CFrameMon = CFrame.new(-1861.2, 80.1, -3254.6)
+        elseif MyLevel <= 974 then
+            Mon, LevelQuest, NameQuest, NameMon = "Zombie", 1, "ZombieQuest", "Zombie"
+            CFrameQuest = CFrame.new(-5497.0, 47.5, -795.2)
+            CFrameMon = CFrame.new(-5221.6, 280.7, -1068.6)
+        elseif MyLevel <= 999 then
+            Mon, LevelQuest, NameQuest, NameMon = "Vampire", 2, "ZombieQuest", "Vampire"
+            CFrameQuest = CFrame.new(-5497.0, 47.5, -795.2)
+            CFrameMon = CFrame.new(-6037.6, 32.1, -1340.6)
+        elseif MyLevel <= 1049 then
+            Mon, LevelQuest, NameQuest, NameMon = "Snow Trooper", 1, "SnowMountainQuest", "Snow Trooper"
+            CFrameQuest = CFrame.new(609.8, 400.1, -5372.2)
+            CFrameMon = CFrame.new(549.1, 427.3, -5563.6)
+        elseif MyLevel <= 1099 then
+            Mon, LevelQuest, NameQuest, NameMon = "Winter Warrior", 2, "SnowMountainQuest", "Winter Warrior"
+            CFrameQuest = CFrame.new(609.8, 400.1, -5372.2)
+            CFrameMon = CFrame.new(1142.7, 475.6, -5199.4)
+        elseif MyLevel <= 1124 then
+            Mon, LevelQuest, NameQuest, NameMon = "Lab Subordinate", 1, "IceSideQuest", "Lab Subordinate"
+            CFrameQuest = CFrame.new(-6064.0, 15.2, -4902.9)
+            CFrameMon = CFrame.new(-5707.4, 15.9, -4513.3)
+        elseif MyLevel <= 1174 then
+            Mon, LevelQuest, NameQuest, NameMon = "Horned Warrior", 2, "IceSideQuest", "Horned Warrior"
+            CFrameQuest = CFrame.new(-6064.0, 15.2, -4902.9)
+            CFrameMon = CFrame.new(-6341.3, 15.9, -5723.1)
+        elseif MyLevel <= 1199 then
+            Mon, LevelQuest, NameQuest, NameMon = "Magma Ninja", 1, "FireSideQuest", "Magma Ninja"
+            CFrameQuest = CFrame.new(-5428.0, 15.0, -5299.4)
+            CFrameMon = CFrame.new(-5449.6, 76.6, -5808.2)
+        elseif MyLevel <= 1249 then
+            Mon, LevelQuest, NameQuest, NameMon = "Lava Pirate", 2, "FireSideQuest", "Lava Pirate"
+            CFrameQuest = CFrame.new(-5428.0, 15.0, -5299.4)
+            CFrameMon = CFrame.new(-5213.3, 49.7, -4701.4)
+        elseif MyLevel <= 1274 then
+            Mon, LevelQuest, NameQuest, NameMon = "Ship Deckhand", 1, "ShipQuest1", "Ship Deckhand"
+            CFrameQuest = CFrame.new(1037.8, 125.0, 32911.6)
+            CFrameMon = CFrame.new(1212.0, 150.7, 33059.2)
+        elseif MyLevel <= 1299 then
+            Mon, LevelQuest, NameQuest, NameMon = "Ship Engineer", 2, "ShipQuest1", "Ship Engineer"
+            CFrameQuest = CFrame.new(1037.8, 125.0, 32911.6)
+            CFrameMon = CFrame.new(919.4, 43.5, 32779.9)
+        elseif MyLevel <= 1324 then
+            Mon, LevelQuest, NameQuest, NameMon = "Ship Steward", 1, "ShipQuest2", "Ship Steward"
+            CFrameQuest = CFrame.new(968.8, 125.0, 33244.1)
+            CFrameMon = CFrame.new(919.4, 129.5, 33436.0)
+        elseif MyLevel <= 1349 then
+            Mon, LevelQuest, NameQuest, NameMon = "Ship Officer", 2, "ShipQuest2", "Ship Officer"
+            CFrameQuest = CFrame.new(968.8, 125.0, 33244.1)
+            CFrameMon = CFrame.new(1036.0, 181.4, 33315.7)
+        elseif MyLevel <= 1374 then
+            Mon, LevelQuest, NameQuest, NameMon = "Arctic Warrior", 1, "FrostQuest", "Arctic Warrior"
+            CFrameQuest = CFrame.new(5667.6, 26.7, -6486.0)
+            CFrameMon = CFrame.new(5966.2, 62.9, -6179.3)
+        elseif MyLevel <= 1424 then
+            Mon, LevelQuest, NameQuest, NameMon = "Snow Lurker", 2, "FrostQuest", "Snow Lurker"
+            CFrameQuest = CFrame.new(5667.6, 26.7, -6486.0)
+            CFrameMon = CFrame.new(5407.0, 69.1, -6880.8)
+        elseif MyLevel <= 1449 then
+            Mon, LevelQuest, NameQuest, NameMon = "Sea Soldier", 1, "ForgottenQuest", "Sea Soldier"
+            CFrameQuest = CFrame.new(-3054.4, 235.5, -10142.8)
+            CFrameMon = CFrame.new(-3028.2, 64.6, -9775.4)
+        else
+            Mon, LevelQuest, NameQuest, NameMon = "Water Fighter", 2, "ForgottenQuest", "Water Fighter"
+            CFrameQuest = CFrame.new(-3054.4, 235.5, -10142.8)
+            CFrameMon = CFrame.new(-3352.9, 285.0, -10534.8)
+        end
+    elseif World3 then
+        if MyLevel <= 1524 then
+            Mon, LevelQuest, NameQuest, NameMon = "Pirate Millionaire", 1, "PiratePortQuest", "Pirate Millionaire"
+            CFrameQuest = CFrame.new(-450.1, 107.6, 5950.7)
+            CFrameMon = CFrame.new(-245.9, 47.3, 5584.1)
+        elseif MyLevel <= 1574 then
+            Mon, LevelQuest, NameQuest, NameMon = "Pistol Billionaire", 2, "PiratePortQuest", "Pistol Billionaire"
+            CFrameQuest = CFrame.new(-450.1, 107.6, 5950.7)
+            CFrameMon = CFrame.new(-54.8, 83.7, 5947.8)
+        elseif MyLevel <= 1599 then
+            Mon, LevelQuest, NameQuest, NameMon = "Dragon Crew Warrior", 1, "DragonCrewQuest", "Dragon Crew Warrior"
+            CFrameQuest = CFrame.new(6750.4, 127.4, -711.0)
+            CFrameMon = CFrame.new(6709.7, 52.3, -1139.0)
+        elseif MyLevel <= 1624 then
+            Mon, LevelQuest, NameQuest, NameMon = "Dragon Crew Archer", 2, "DragonCrewQuest", "Dragon Crew Archer"
+            CFrameQuest = CFrame.new(6750.4, 127.4, -711.0)
+            CFrameMon = CFrame.new(6668.7, 481.3, 329.1)
+        elseif MyLevel <= 1649 then
+            Mon, LevelQuest, NameQuest, NameMon = "Female Islander", 1, "AmazonQuest", "Female Islander"
+            CFrameQuest = CFrame.new(5446.8, 601.6, 749.4)
+            CFrameMon = CFrame.new(5833.1, 601.6, 479.5)
+        elseif MyLevel <= 1699 then
+            Mon, LevelQuest, NameQuest, NameMon = "Giant Islander", 2, "AmazonQuest", "Giant Islander"
+            CFrameQuest = CFrame.new(5446.8, 601.6, 749.4)
+            CFrameMon = CFrame.new(4902.1, 670.1, 39.6)
+        elseif MyLevel <= 1724 then
+            Mon, LevelQuest, NameQuest, NameMon = "Marine Commodore", 1, "MarineTreeIsland", "Marine Commodore"
+            CFrameQuest = CFrame.new(2179.9, 28.7, -6740.0)
+            CFrameMon = CFrame.new(2401.2, 123.5, -7589.0)
+        elseif MyLevel <= 1774 then
+            Mon, LevelQuest, NameQuest, NameMon = "Marine Rear Admiral", 2, "MarineTreeIsland", "Marine Rear Admiral"
+            CFrameQuest = CFrame.new(2179.9, 28.7, -6740.0)
+            CFrameMon = CFrame.new(3588.3, 229.2, -7085.0)
+        elseif MyLevel <= 1799 then
+            Mon, LevelQuest, NameQuest, NameMon = "Fishman Raider", 1, "DeepForestIsland3", "Fishman Raider"
+            CFrameQuest = CFrame.new(-10581.6, 330.8, -8761.1)
+            CFrameMon = CFrame.new(-10322.4, 390.9, -8580.0)
+        elseif MyLevel <= 1824 then
+            Mon, LevelQuest, NameQuest, NameMon = "Fishman Captain", 2, "DeepForestIsland3", "Fishman Captain"
+            CFrameQuest = CFrame.new(-10581.6, 330.8, -8761.1)
+            CFrameMon = CFrame.new(-11194.5, 442.0, -8608.8)
+        elseif MyLevel <= 1849 then
+            Mon, LevelQuest, NameQuest, NameMon = "Forest Pirate", 1, "DeepForestIsland", "Forest Pirate"
+            CFrameQuest = CFrame.new(-13234.0, 331.4, -7625.4)
+            CFrameMon = CFrame.new(-13225.8, 428.1, -7753.1)
+        elseif MyLevel <= 1899 then
+            Mon, LevelQuest, NameQuest, NameMon = "Mythological Pirate", 2, "DeepForestIsland", "Mythological Pirate"
+            CFrameQuest = CFrame.new(-13234.0, 331.4, -7625.4)
+            CFrameMon = CFrame.new(-13869.1, 564.9, -7084.4)
+        elseif MyLevel <= 1924 then
+            Mon, LevelQuest, NameQuest, NameMon = "Jungle Pirate", 1, "DeepForestIsland2", "Jungle Pirate"
+            CFrameQuest = CFrame.new(-12680.3, 389.9, -9902.0)
+            CFrameMon = CFrame.new(-11982.2, 376.3, -10451.4)
+        elseif MyLevel <= 1974 then
+            Mon, LevelQuest, NameQuest, NameMon = "Musketeer Pirate", 2, "DeepForestIsland2", "Musketeer Pirate"
+            CFrameQuest = CFrame.new(-12680.3, 389.9, -9902.0)
+            CFrameMon = CFrame.new(-13282.3, 496.2, -9565.1)
+        elseif MyLevel <= 1999 then
+            Mon, LevelQuest, NameQuest, NameMon = "Reborn Skeleton", 1, "HauntedQuest1", "Reborn Skeleton"
+            CFrameQuest = CFrame.new(-9479.2, 141.2, 5566.0)
+            CFrameMon = CFrame.new(-8763.7, 165.7, 6159.8)
+        elseif MyLevel <= 2024 then
+            Mon, LevelQuest, NameQuest, NameMon = "Living Zombie", 2, "HauntedQuest1", "Living Zombie"
+            CFrameQuest = CFrame.new(-9479.2, 141.2, 5566.0)
+            CFrameMon = CFrame.new(-10103.7, 238.5, 6179.7)
+        elseif MyLevel <= 2049 then
+            Mon, LevelQuest, NameQuest, NameMon = "Demonic Soul", 1, "HauntedQuest2", "Demonic Soul"
+            CFrameQuest = CFrame.new(-9516.9, 172.0, 6078.4)
+            CFrameMon = CFrame.new(-9505.8, 172.1, 6158.9)
+        elseif MyLevel <= 2074 then
+            Mon, LevelQuest, NameQuest, NameMon = "Posessed Mummy", 2, "HauntedQuest2", "Posessed Mummy"
+            CFrameQuest = CFrame.new(-9516.9, 172.0, 6078.4)
+            CFrameMon = CFrame.new(-9582.0, 6.2, 6205.4)
+        elseif MyLevel <= 2099 then
+            Mon, LevelQuest, NameQuest, NameMon = "Peanut Scout", 1, "NutsIslandQuest", "Peanut Scout"
+            CFrameQuest = CFrame.new(-2104.3, 38.1, -10194.2)
+            CFrameMon = CFrame.new(-2143.2, 47.7, -10029.9)
+        elseif MyLevel <= 2124 then
+            Mon, LevelQuest, NameQuest, NameMon = "Peanut President", 2, "NutsIslandQuest", "Peanut President"
+            CFrameQuest = CFrame.new(-2104.3, 38.1, -10194.2)
+            CFrameMon = CFrame.new(-1859.3, 38.1, -10422.4)
+        elseif MyLevel <= 2149 then
+            Mon, LevelQuest, NameQuest, NameMon = "Ice Cream Chef", 1, "IceCreamIslandQuest", "Ice Cream Chef"
+            CFrameQuest = CFrame.new(-820.6, 65.8, -10965.7)
+            CFrameMon = CFrame.new(-872.2, 65.8, -10919.9)
+        elseif MyLevel <= 2199 then
+            Mon, LevelQuest, NameQuest, NameMon = "Ice Cream Commander", 2, "IceCreamIslandQuest", "Ice Cream Commander"
+            CFrameQuest = CFrame.new(-820.6, 65.8, -10965.7)
+            CFrameMon = CFrame.new(-558.0, 112.0, -11290.7)
+        elseif MyLevel <= 2224 then
+            Mon, LevelQuest, NameQuest, NameMon = "Cookie Crafter", 1, "CakeQuest1", "Cookie Crafter"
+            CFrameQuest = CFrame.new(-2021.3, 37.7, -12028.7)
+            CFrameMon = CFrame.new(-2374.1, 37.7, -12125.3)
+        elseif MyLevel <= 2249 then
+            Mon, LevelQuest, NameQuest, NameMon = "Cake Guard", 2, "CakeQuest1", "Cake Guard"
+            CFrameQuest = CFrame.new(-2021.3, 37.7, -12028.7)
+            CFrameMon = CFrame.new(-1598.3, 43.7, -12244.5)
+        elseif MyLevel <= 2274 then
+            Mon, LevelQuest, NameQuest, NameMon = "Baking Staff", 1, "CakeQuest2", "Baking Staff"
+            CFrameQuest = CFrame.new(-1927.9, 37.7, -12842.5)
+            CFrameMon = CFrame.new(-1887.8, 77.6, -12998.3)
+        elseif MyLevel <= 2299 then
+            Mon, LevelQuest, NameQuest, NameMon = "Head Baker", 2, "CakeQuest2", "Head Baker"
+            CFrameQuest = CFrame.new(-1927.9, 37.7, -12842.5)
+            CFrameMon = CFrame.new(-2216.1, 82.8, -12869.2)
+        elseif MyLevel <= 2324 then
+            Mon, LevelQuest, NameQuest, NameMon = "Cocoa Warrior", 1, "ChocQuest1", "Cocoa Warrior"
+            CFrameQuest = CFrame.new(233.2, 29.8, -12201.2)
+            CFrameMon = CFrame.new(-21.5, 80.5, -12352.3)
+        elseif MyLevel <= 2349 then
+            Mon, LevelQuest, NameQuest, NameMon = "Chocolate Bar Battler", 2, "ChocQuest1", "Chocolate Bar Battler"
+            CFrameQuest = CFrame.new(233.2, 29.8, -12201.2)
+            CFrameMon = CFrame.new(582.5, 77.1, -12463.1)
+        elseif MyLevel <= 2374 then
+            Mon, LevelQuest, NameQuest, NameMon = "Sweet Thief", 1, "ChocQuest2", "Sweet Thief"
+            CFrameQuest = CFrame.new(150.5, 30.6, -12774.5)
+            CFrameMon = CFrame.new(165.1, 76.0, -12600.8)
+        elseif MyLevel <= 2399 then
+            Mon, LevelQuest, NameQuest, NameMon = "Candy Rebel", 2, "ChocQuest2", "Candy Rebel"
+            CFrameQuest = CFrame.new(150.5, 30.6, -12774.5)
+            CFrameMon = CFrame.new(134.8, 77.2, -12876.5)
+        elseif MyLevel <= 2424 then
+            Mon, LevelQuest, NameQuest, NameMon = "Candy Pirate", 1, "CandyQuest1", "Candy Pirate"
+            CFrameQuest = CFrame.new(-1150.0, 20.3, -14446.3)
+            CFrameMon = CFrame.new(-1310.5, 26.0, -14562.4)
+        elseif MyLevel <= 2449 then
+            Mon, LevelQuest, NameQuest, NameMon = "Snow Demon", 2, "CandyQuest1", "Snow Demon"
+            CFrameQuest = CFrame.new(-1150.0, 20.3, -14446.3)
+            CFrameMon = CFrame.new(-880.2, 71.2, -14538.6)
+        elseif MyLevel <= 2474 then
+            Mon, LevelQuest, NameQuest, NameMon = "Isle Outlaw", 1, "TikiQuest1", "Isle Outlaw"
+            CFrameQuest = CFrame.new(-16547.7, 61.1, -173.4)
+            CFrameMon = CFrame.new(-16442.8, 116.1, -264.4)
+        elseif MyLevel <= 2499 then
+            Mon, LevelQuest, NameQuest, NameMon = "Island Boy", 2, "TikiQuest1", "Island Boy"
+            CFrameQuest = CFrame.new(-16547.7, 61.1, -173.4)
+            CFrameMon = CFrame.new(-16901.2, 84.0, -192.8)
+        elseif MyLevel <= 2524 then
+            Mon, LevelQuest, NameQuest, NameMon = "Sun-kissed Warrior", 1, "TikiQuest2", "Sun-kissed Warrior"
+            CFrameQuest = CFrame.new(-16539.0, 55.6, 1051.5)
+            CFrameMon = CFrame.new(-16349.8, 92.0, 1123.4)
+        elseif MyLevel <= 2549 then
+            Mon, LevelQuest, NameQuest, NameMon = "Isle Champion", 2, "TikiQuest2", "Isle Champion"
+            CFrameQuest = CFrame.new(-16539.0, 55.6, 1051.5)
+            CFrameMon = CFrame.new(-16347.4, 92.0, 1122.3)
+        elseif MyLevel <= 2574 then
+            Mon, LevelQuest, NameQuest, NameMon = "Serpent Hunter", 1, "TikiQuest3", "Serpent Hunter"
+            CFrameQuest = CFrame.new(-16665.1, 104.5, 1579.6)
+            CFrameMon = CFrame.new(-16521.0, 106.0, 1488.7)
+        else
+            Mon, LevelQuest, NameQuest, NameMon = "Skull Slayer", 2, "TikiQuest3", "Skull Slayer"
+            CFrameQuest = CFrame.new(-16665.1, 104.5, 1579.6)
+            CFrameMon = CFrame.new(-16855.0, 122.4, 1478.1)
+        end
+    end
+    return {Mon = Mon, LevelQuest = LevelQuest, NameQuest = NameQuest, NameMon = NameMon, CFrameQuest = CFrameQuest, CFrameMon = CFrameMon}
+end
+
+local CurrentTween = nil
+local function StopTween()
+    getgenv().noclip = false
+    if CurrentTween then
+        pcall(function() CurrentTween:Cancel() end)
+        CurrentTween = nil
+    end
+end
+
+local function TweenTo(targetCFrame, speed)
+    local char, hrp, hum = GetValidChar()
+    if not char or not hrp or not hum then return end
+    if typeof(targetCFrame) ~= "CFrame" then return end
+
+    StopTween()
+    getgenv().noclip = true
+    local dist = (hrp.Position - targetCFrame.Position).Magnitude
+    local spd = math.max(tonumber(speed or Settings.TweenSpeed) or 250, 60)
+    local duration = math.clamp(dist / spd, 0.03, 18)
+
+    if dist < 12 then
+        pcall(function() hrp.CFrame = targetCFrame end)
+        return
+    end
+
+    pcall(function()
+        CurrentTween = TweenService:Create(hrp, TweenInfo.new(duration, Enum.EasingStyle.Linear), {CFrame = targetCFrame})
+        CurrentTween:Play()
+    end)
+end
+
+RunService.Stepped:Connect(function()
+    if (getgenv().noclip or Settings.ManualNoclip) and LocalPlayer.Character then
+        for _, part in ipairs(LocalPlayer.Character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = false
+            end
+        end
+    end
+end)
+
+local function FindWeaponByType(wType)
+    local containers = {LocalPlayer.Backpack, LocalPlayer.Character}
+    for _, container in ipairs(containers) do
+        if container then
+            for _, tool in ipairs(container:GetChildren()) do
+                if tool:IsA("Tool") then
+                    if wType == "Melee" and (tool.ToolTip == "Melee" or tool.Name == "Combat") then return tool.Name end
+                    if wType == "Sword" and tool.ToolTip == "Sword" then return tool.Name end
+                    if wType == "Gun" and tool.ToolTip == "Gun" then return tool.Name end
+                    if wType == "Blox Fruit" and tool.ToolTip == "Blox Fruit" then return tool.Name end
+                end
+            end
+        end
+    end
+    return nil
+end
+
+local function EquipWeapon(toolName)
+    if not toolName then return end
+    local char = LocalPlayer.Character
+    local bp = LocalPlayer:FindFirstChild("Backpack")
+    if char and bp and bp:FindFirstChild(toolName) then
+        char.Humanoid:EquipTool(bp[toolName])
+    end
+end
+
+local function ActivateBuso()
+    local char = LocalPlayer.Character
+    if char and not char:FindFirstChild("HasBuso") then
+        RemoteCommF("Buso")
+    end
+end
+
+local function BringMobs(targetPos, targetName, range)
+    if not Settings.BringMob then return end
+    if typeof(targetPos) ~= "Vector3" then return end
+    local enemiesFolder = workspace:FindFirstChild("Enemies")
+    if not enemiesFolder then return end
+    pcall(function()
+        sethiddenproperty(LocalPlayer, "SimulationRadius", 10000)
+        local maxRange = range or 260
+        local pulled = 0
+        for _, v in ipairs(enemiesFolder:GetChildren()) do
+            if pulled >= 14 then break end
+            local ok, hum, hrp = IsValidLivingMob(v)
+            if ok and (not targetName or v.Name == targetName) then
+                local isBoss = string.find(string.lower(v.Name), "boss") or string.find(string.lower(v.Name), "king") or string.find(string.lower(v.Name), "prince") or string.find(string.lower(v.Name), "indra") or string.find(string.lower(v.Name), "beard")
+                if not isBoss and (hrp.Position - targetPos).Magnitude <= maxRange then
+                    hrp.CFrame = CFrame.new(targetPos + Vector3.new((pulled % 3 - 1) * 2.5, 0, (math.floor(pulled / 3) % 3 - 1) * 2.5))
+                    hrp.CanCollide = false
+                    hum.WalkSpeed = 0
+                    hum.JumpPower = 0
+                    pulled = pulled + 1
+                end
+            end
+        end
+    end)
+end
+
+local function SendClick()
+    local now = os.clock()
+    if (now - LastAttackTime) < 0.09 then return end
+    LastAttackTime = now
+    pcall(function()
+        local char = LocalPlayer.Character
+        local tool = char and char:FindFirstChildOfClass("Tool")
+        if tool and typeof(tool.Activate) == "function" then
+            tool:Activate()
+        end
+        local vim = game:GetService("VirtualInputManager")
+        vim:SendMouseButtonEvent(0, 0, 0, true, game, 1)
+        task.delay(0.02, function()
+            pcall(function()
+                vim:SendMouseButtonEvent(0, 0, 0, false, game, 1)
+            end)
+        end)
+    end)
+end
+
+local function FastAttack()
+    local now = os.clock()
+    if (now - LastAttackTime) < AttackCooldown then return end
+    local char, hrp, hum = GetValidChar()
+    if not char or not hrp or not hum then return end
+
+    EnsureEquippedTool(Settings.SelectWeapon)
+
+    pcall(function()
+        local net = ReplicatedStorage:FindFirstChild("Modules") and ReplicatedStorage.Modules:FindFirstChild("Net")
+        local regAttack = net and net:FindFirstChild("RE/RegisterAttack")
+        local regHit = net and net:FindFirstChild("RE/RegisterHit")
+        local enemiesFolder = workspace:FindFirstChild("Enemies")
+        if regAttack and regHit and enemiesFolder then
+            local targets = {}
+            local mainTarget = nil
+            for _, enemy in ipairs(enemiesFolder:GetChildren()) do
+                local ok, eHum, eHrp = IsValidLivingMob(enemy)
+                if ok and (hrp.Position - eHrp.Position).Magnitude <= 75 then
+                    if not mainTarget then mainTarget = eHrp end
+                    table.insert(targets, {enemy, eHrp})
+                    if #targets >= 8 then break end
+                end
+            end
+            if mainTarget and #targets > 0 then
+                regAttack:FireServer(0.1)
+                regHit:FireServer(mainTarget, targets)
+            end
+        end
+    end)
+
+    SendClick()
+end
+
+local function SendSkill(key)
+    local keyStr = tostring(key or "")
+    local keyCode = Enum.KeyCode[keyStr]
+    if not keyCode then return end
+    local now = os.clock()
+    local lastT = LastSkillTimes[keyStr] or 0
+    if (now - lastT) < 0.16 then return end
+    LastSkillTimes[keyStr] = now
+
+    pcall(function()
+        local vim = game:GetService("VirtualInputManager")
+        vim:SendKeyEvent(true, keyCode, false, game)
+        task.delay(0.04, function()
+            pcall(function()
+                vim:SendKeyEvent(false, keyCode, false, game)
+            end)
+        end)
+    end)
+end
+
+local function IsAllyOrTeammate(player)
+    if not player or player == LocalPlayer then return true end
+    if Settings.AimbotIgnoreTeammates and player.Team and LocalPlayer.Team and player.Team == LocalPlayer.Team then
+        return true
+    end
+    if Settings.AimbotIgnoreAllies then
+        local myCrew = LocalPlayer:GetAttribute("Crew") or LocalPlayer:GetAttribute("CrewName")
+        local theirCrew = player:GetAttribute("Crew") or player:GetAttribute("CrewName")
+        if myCrew and theirCrew and myCrew ~= "" and myCrew == theirCrew then
+            return true
+        end
+        local okFriend, isFriend = pcall(function() return LocalPlayer:IsFriendsWith(player.UserId) end)
+        if okFriend and isFriend then
+            return true
+        end
+    end
+    return false
+end
+
+local function GetAimbotTarget(mode)
+    local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return nil end
+    local bestPart, bestDist = nil, Settings.AimbotRange or 350
+
+    if mode == "Players" or mode == "Both" then
+        for _, p in ipairs(Players:GetPlayers()) do
+            if not IsAllyOrTeammate(p) and not IsPlayerSafeZone(p) and p.Character then
+                local pHrp = p.Character:FindFirstChild("HumanoidRootPart")
+                local pHum = p.Character:FindFirstChildOfClass("Humanoid")
+                if pHrp and pHum and pHum.Health > 0 then
+                    local d = (hrp.Position - pHrp.Position).Magnitude
+                    if d < bestDist then
+                        bestDist = d
+                        bestPart = pHrp
+                    end
+                end
+            end
+        end
+    end
+
+    if mode == "Enemies" or (mode == "Both" and not bestPart) then
+        for _, m in ipairs(workspace.Enemies:GetChildren()) do
+            local mHrp = m:FindFirstChild("HumanoidRootPart")
+            local mHum = m:FindFirstChild("Humanoid")
+            if mHrp and mHum and mHum.Health > 0 then
+                local d = (hrp.Position - mHrp.Position).Magnitude
+                if d < bestDist then
+                    bestDist = d
+                    bestPart = mHrp
+                end
+            end
+        end
+    end
+
+    return bestPart
+end
+
+local ESP_ID = math.random(10000, 99999)
+local function UpdateESP()
+    local char = LocalPlayer.Character
+    local head = char and char:FindFirstChild("Head")
+    if not head then return end
+
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("Head") then
+            local pHead = p.Character.Head
+            local tag = pHead:FindFirstChild("VIPPlayerESP_" .. ESP_ID)
+            if Settings.ESPPlayer then
+                if not tag then
+                    tag = Instance.new("BillboardGui", pHead)
+                    tag.Name = "VIPPlayerESP_" .. ESP_ID
+                    tag.Size = UDim2.new(0, 180, 0, 40)
+                    tag.ExtentsOffset = Vector3.new(0, 1.5, 0)
+                    tag.AlwaysOnTop = true
+                    local lbl = Instance.new("TextLabel", tag)
+                    lbl.Size = UDim2.new(1, 0, 1, 0)
+                    lbl.BackgroundTransparency = 1
+                    lbl.Font = Enum.Font.GothamBold
+                    lbl.TextSize = 12
+                    lbl.TextStrokeTransparency = 0.4
+                end
+                local dist = math.floor((head.Position - pHead.Position).Magnitude / 3)
+                local hum = p.Character:FindFirstChild("Humanoid")
+                local hp = hum and math.floor((hum.Health / math.max(hum.MaxHealth, 1)) * 100) or 0
+                tag.TextLabel.Text = string.format("%s [%dm] | %d%% HP", p.Name, dist, hp)
+                tag.TextLabel.TextColor3 = (p.Team == LocalPlayer.Team) and Color3.fromRGB(0, 255, 136) or Color3.fromRGB(255, 68, 85)
+            elseif tag then
+                tag:Destroy()
+            end
+        end
+    end
+
+    for _, chest in ipairs(CollectionService:GetTagged("_ChestTagged")) do
+        local tag = chest:FindFirstChild("VIPChestESP_" .. ESP_ID)
+        if Settings.ESPChest and not chest:GetAttribute("IsDisabled") then
+            if not tag then
+                tag = Instance.new("BillboardGui", chest)
+                tag.Name = "VIPChestESP_" .. ESP_ID
+                tag.Size = UDim2.new(0, 140, 0, 30)
+                tag.AlwaysOnTop = true
+                local lbl = Instance.new("TextLabel", tag)
+                lbl.Size = UDim2.new(1, 0, 1, 0)
+                lbl.BackgroundTransparency = 1
+                lbl.Font = Enum.Font.GothamSemibold
+                lbl.TextSize = 12
+                lbl.TextColor3 = Color3.fromRGB(255, 215, 0)
+                lbl.TextStrokeTransparency = 0.5
+            end
+            local dist = math.floor((head.Position - chest:GetPivot().Position).Magnitude / 3)
+            tag.TextLabel.Text = "Chest [" .. dist .. "m]"
+        elseif tag then
+            tag:Destroy()
+        end
+    end
+
+    for _, obj in ipairs(workspace:GetChildren()) do
+        if obj:IsA("Tool") and string.find(obj.Name, "Fruit") and obj:FindFirstChild("Handle") then
+            local tag = obj.Handle:FindFirstChild("VIPFruitESP_" .. ESP_ID)
+            if Settings.ESPFruit then
+                if not tag then
+                    tag = Instance.new("BillboardGui", obj.Handle)
+                    tag.Name = "VIPFruitESP_" .. ESP_ID
+                    tag.Size = UDim2.new(0, 180, 0, 35)
+                    tag.AlwaysOnTop = true
+                    local lbl = Instance.new("TextLabel", tag)
+                    lbl.Size = UDim2.new(1, 0, 1, 0)
+                    lbl.BackgroundTransparency = 1
+                    lbl.Font = Enum.Font.GothamBold
+                    lbl.TextSize = 13
+                    lbl.TextColor3 = Color3.fromRGB(0, 212, 255)
+                    lbl.TextStrokeTransparency = 0.3
+                end
+                local dist = math.floor((head.Position - obj.Handle.Position).Magnitude / 3)
+                tag.TextLabel.Text = obj.Name .. " [" .. dist .. "m]"
+            elseif tag then
+                tag:Destroy()
+            end
+        end
+    end
+
+    local flowerNames = {"Flower1", "Flower2"}
+    for _, fName in ipairs(flowerNames) do
+        local fObj = workspace:FindFirstChild(fName)
+        if fObj and fObj:IsA("BasePart") then
+            local tag = fObj:FindFirstChild("VIPFlowerESP_" .. ESP_ID)
+            if Settings.ESPFlower and fObj.Transparency < 1 then
+                if not tag then
+                    tag = Instance.new("BillboardGui", fObj)
+                    tag.Name = "VIPFlowerESP_" .. ESP_ID
+                    tag.Size = UDim2.new(0, 140, 0, 30)
+                    tag.AlwaysOnTop = true
+                    local lbl = Instance.new("TextLabel", tag)
+                    lbl.Size = UDim2.new(1, 0, 1, 0)
+                    lbl.BackgroundTransparency = 1
+                    lbl.Font = Enum.Font.GothamBold
+                    lbl.TextSize = 12
+                    lbl.TextColor3 = Color3.fromRGB(255, 105, 180)
+                    lbl.TextStrokeTransparency = 0.3
+                end
+                local dist = math.floor((head.Position - fObj.Position).Magnitude / 3)
+                tag.TextLabel.Text = fName .. " [" .. dist .. "m]"
+            elseif tag then
+                tag:Destroy()
+            end
+        end
+    end
+end
+
+if CoreGui:FindFirstChild("BloxFruitVIP_UI") then
+    CoreGui.BloxFruitVIP_UI:Destroy()
+end
+
+local Theme = {
+    BG = Color3.fromRGB(10, 11, 16),
+    SURFACE = Color3.fromRGB(13, 14, 20),
+    SIDEBAR = Color3.fromRGB(11, 12, 18),
+    ROW = Color3.fromRGB(16, 17, 26),
+    ROW_HOVER = Color3.fromRGB(22, 25, 38),
+    BORDER = Color3.fromRGB(28, 31, 48),
+    CYAN = Color3.fromRGB(0, 212, 255),
+    CYAN_DIM = Color3.fromRGB(0, 80, 120),
+    GREEN = Color3.fromRGB(0, 204, 102),
+    AMBER = Color3.fromRGB(255, 170, 0),
+    RED = Color3.fromRGB(255, 68, 85),
+    TEXT_PRI = Color3.fromRGB(232, 234, 240),
+    TEXT_SEC = Color3.fromRGB(130, 140, 175),
+}
+
+local function CreateUI(className, props, parent)
+    local inst = Instance.new(className)
+    for k, v in pairs(props or {}) do inst[k] = v end
+    if parent then inst.Parent = parent end
+    return inst
+end
+
+local function AddCorner(radius, parent)
+    return CreateUI("UICorner", {CornerRadius = UDim.new(0, radius)}, parent)
+end
+
+local function AddStroke(thickness, color, transparency, parent)
+    return CreateUI("UIStroke", {Thickness = thickness, Color = color, Transparency = transparency or 0}, parent)
+end
+
+local MainScreen = CreateUI("ScreenGui", {
+    Name = "BloxFruitVIP_UI",
+    ResetOnSpawn = false,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    IgnoreGuiInset = true
+}, CoreGui)
+
+local NotiHolder = CreateUI("Frame", {
+    Size = UDim2.new(0, 280, 1, -20),
+    Position = UDim2.new(1, -295, 0, 10),
+    BackgroundTransparency = 1
+}, MainScreen)
+CreateUI("UIListLayout", {
+    Padding = UDim.new(0, 6),
+    VerticalAlignment = Enum.VerticalAlignment.Bottom,
+    SortOrder = Enum.SortOrder.LayoutOrder
+}, NotiHolder)
+
+local function Notify(title, desc, duration)
+    local card = CreateUI("Frame", {
+        Size = UDim2.new(1, 0, 0, 56),
+        BackgroundColor3 = Theme.SURFACE,
+        BorderSizePixel = 0
+    }, NotiHolder)
+    AddCorner(6, card)
+    AddStroke(1, Theme.CYAN_DIM, 0.2, card)
+
+    local accent = CreateUI("Frame", {
+        Size = UDim2.new(0, 3, 1, -12),
+        Position = UDim2.new(0, 6, 0, 6),
+        BackgroundColor3 = Theme.CYAN,
+        BorderSizePixel = 0
+    }, card)
+    AddCorner(2, accent)
+
+    CreateUI("TextLabel", {
+        Size = UDim2.new(1, -22, 0, 18),
+        Position = UDim2.new(0, 16, 0, 8),
+        BackgroundTransparency = 1,
+        Text = title,
+        TextColor3 = Theme.CYAN,
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, card)
+
+    CreateUI("TextLabel", {
+        Size = UDim2.new(1, -22, 0, 24),
+        Position = UDim2.new(0, 16, 0, 26),
+        BackgroundTransparency = 1,
+        Text = desc,
+        TextColor3 = Theme.TEXT_PRI,
+        Font = Enum.Font.Gotham,
+        TextSize = 11,
+        TextWrapped = true,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, card)
+
+    task.delay(duration or 3.5, function()
+        if card and card.Parent then
+            TweenService:Create(card, TweenInfo.new(0.25), {BackgroundTransparency = 1}):Play()
+            task.wait(0.25)
+            card:Destroy()
+        end
+    end)
+end
+
+local Window = CreateUI("Frame", {
+    Name = "MainWindow",
+    Size = UDim2.new(0, 660, 0, 450),
+    Position = UDim2.new(0.5, -330, 0.5, -225),
+    BackgroundColor3 = Theme.SURFACE,
+    BorderSizePixel = 0,
+    ClipsDescendants = true
+}, MainScreen)
+AddCorner(8, Window)
+AddStroke(1, Theme.BORDER, 0, Window)
+
+local TopBar = CreateUI("Frame", {
+    Size = UDim2.new(1, 0, 0, 46),
+    BackgroundColor3 = Theme.BG,
+    BorderSizePixel = 0
+}, Window)
+
+CreateUI("TextLabel", {
+    Size = UDim2.new(0, 280, 0, 20),
+    Position = UDim2.new(0, 16, 0, 6),
+    BackgroundTransparency = 1,
+    Text = "BLOX FRUIT VIP v7",
+    TextColor3 = Theme.CYAN,
+    Font = Enum.Font.GothamBold,
+    TextSize = 14,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, TopBar)
+
+CreateUI("TextLabel", {
+    Size = UDim2.new(0, 340, 0, 14),
+    Position = UDim2.new(0, 16, 0, 26),
+    BackgroundTransparency = 1,
+    Text = "BLOX FRUITS  ·  SEA " .. (World1 and "1" or World2 and "2" or World3 and "3" or "?"),
+    TextColor3 = Theme.TEXT_SEC,
+    Font = Enum.Font.Gotham,
+    TextSize = 10,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, TopBar)
+
+local MinBtn = CreateUI("TextButton", {
+    Size = UDim2.new(0, 28, 0, 26),
+    Position = UDim2.new(1, -72, 0.5, -13),
+    BackgroundColor3 = Theme.ROW,
+    BorderSizePixel = 0,
+    Text = "—",
+    TextColor3 = Theme.TEXT_PRI,
+    Font = Enum.Font.GothamBold,
+    TextSize = 12
+}, TopBar)
+AddCorner(4, MinBtn)
+
+local CloseBtn = CreateUI("TextButton", {
+    Size = UDim2.new(0, 28, 0, 26),
+    Position = UDim2.new(1, -38, 0.5, -13),
+    BackgroundColor3 = Color3.fromRGB(35, 16, 20),
+    BorderSizePixel = 0,
+    Text = "✕",
+    TextColor3 = Theme.RED,
+    Font = Enum.Font.GothamBold,
+    TextSize = 12
+}, TopBar)
+AddCorner(4, CloseBtn)
+
+local FloatBtn = CreateUI("TextButton", {
+    Size = UDim2.new(0, 44, 0, 44),
+    Position = UDim2.new(0, 18, 0.5, -22),
+    BackgroundColor3 = Theme.BG,
+    BorderSizePixel = 0,
+    Text = "VIP",
+    TextColor3 = Theme.CYAN,
+    Font = Enum.Font.GothamBold,
+    TextSize = 14,
+    Visible = false
+}, MainScreen)
+AddCorner(22, FloatBtn)
+AddStroke(1.5, Theme.CYAN, 0.2, FloatBtn)
+
+MinBtn.MouseButton1Click:Connect(function()
+    Window.Visible = false
+    FloatBtn.Visible = true
+end)
+FloatBtn.MouseButton1Click:Connect(function()
+    Window.Visible = true
+    FloatBtn.Visible = false
+end)
+CloseBtn.MouseButton1Click:Connect(function()
+    StopTween()
+    MainScreen:Destroy()
+end)
+
+do
+    local dragging, dragStart, startPos
+    TopBar.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = Window.Position
+        end
+    end)
+    TopBar.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local delta = input.Position - dragStart
+            Window.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+end
+
+local Sidebar = CreateUI("ScrollingFrame", {
+    Size = UDim2.new(0, 155, 1, -46),
+    Position = UDim2.new(0, 0, 0, 46),
+    BackgroundColor3 = Theme.SIDEBAR,
+    BorderSizePixel = 0,
+    ScrollBarThickness = 2,
+    ScrollBarImageColor3 = Theme.CYAN_DIM,
+    AutomaticCanvasSize = Enum.AutomaticSize.Y,
+    CanvasSize = UDim2.new(0, 0, 0, 0)
+}, Window)
+CreateUI("UIListLayout", {Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder}, Sidebar)
+CreateUI("UIPadding", {PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8)}, Sidebar)
+
+local ContentArea = CreateUI("Frame", {
+    Size = UDim2.new(1, -155, 1, -46),
+    Position = UDim2.new(0, 155, 0, 46),
+    BackgroundTransparency = 1
+}, Window)
+
+local Tabs = {}
+local FirstTab = true
+
+local function CreateTab(tabName)
+    local TabBtn = CreateUI("TextButton", {
+        Size = UDim2.new(1, 0, 0, 32),
+        BackgroundColor3 = FirstTab and Theme.ROW_HOVER or Theme.SIDEBAR,
+        BorderSizePixel = 0,
+        Text = "  " .. tabName,
+        TextColor3 = FirstTab and Theme.CYAN or Theme.TEXT_SEC,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 11.5,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, Sidebar)
+    AddCorner(5, TabBtn)
+
+    local Indicator = CreateUI("Frame", {
+        Size = UDim2.new(0, 3, 0, 18),
+        Position = UDim2.new(0, 0, 0.5, -9),
+        BackgroundColor3 = Theme.CYAN,
+        BorderSizePixel = 0,
+        Visible = FirstTab
+    }, TabBtn)
+    AddCorner(2, Indicator)
+
+    local Page = CreateUI("ScrollingFrame", {
+        Size = UDim2.new(1, -12, 1, -12),
+        Position = UDim2.new(0, 6, 0, 6),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ScrollBarThickness = 3,
+        ScrollBarImageColor3 = Theme.CYAN_DIM,
+        Visible = FirstTab,
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        CanvasSize = UDim2.new(0, 0, 0, 0)
+    }, ContentArea)
+    CreateUI("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, Page)
+    CreateUI("UIPadding", {PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 10), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 6)}, Page)
+
+    table.insert(Tabs, {Btn = TabBtn, Page = Page, Ind = Indicator})
+
+    TabBtn.MouseButton1Click:Connect(function()
+        for _, t in ipairs(Tabs) do
+            t.Page.Visible = false
+            t.Btn.BackgroundColor3 = Theme.SIDEBAR
+            t.Btn.TextColor3 = Theme.TEXT_SEC
+            t.Ind.Visible = false
+        end
+        Page.Visible = true
+        TabBtn.BackgroundColor3 = Theme.ROW_HOVER
+        TabBtn.TextColor3 = Theme.CYAN
+        Indicator.Visible = true
+    end)
+
+    FirstTab = false
+
+    local Elements = {}
+
+    function Elements:AddSection(title)
+        CreateUI("TextLabel", {
+            Size = UDim2.new(1, 0, 0, 22),
+            BackgroundTransparency = 1,
+            Text = string.upper(title),
+            TextColor3 = Theme.CYAN,
+            Font = Enum.Font.GothamBold,
+            TextSize = 11,
+            TextXAlignment = Enum.TextXAlignment.Left
+        }, Page)
+    end
+
+    function Elements:AddLabel(initialText)
+        local row = CreateUI("Frame", {
+            Size = UDim2.new(1, 0, 0, 30),
+            BackgroundColor3 = Theme.ROW,
+            BorderSizePixel = 0
+        }, Page)
+        AddCorner(5, row)
+        AddStroke(1, Theme.BORDER, 0.3, row)
+
+        local lbl = CreateUI("TextLabel", {
+            Size = UDim2.new(1, -16, 1, 0),
+            Position = UDim2.new(0, 10, 0, 0),
+            BackgroundTransparency = 1,
+            Text = initialText,
+            TextColor3 = Theme.TEXT_PRI,
+            Font = Enum.Font.Gotham,
+            TextSize = 11,
+            TextXAlignment = Enum.TextXAlignment.Left
+        }, row)
+
+        return {
+            SetText = function(txt) lbl.Text = txt end
+        }
+    end
+
+    function Elements:AddButton(title, callback)
+        local btn = CreateUI("TextButton", {
+            Size = UDim2.new(1, 0, 0, 34),
+            BackgroundColor3 = Theme.ROW,
+            BorderSizePixel = 0,
+            Text = "  " .. title,
+            TextColor3 = Theme.TEXT_PRI,
+            Font = Enum.Font.GothamSemibold,
+            TextSize = 12,
+            TextXAlignment = Enum.TextXAlignment.Left
+        }, Page)
+        AddCorner(5, btn)
+        local stroke = AddStroke(1, Theme.BORDER, 0, btn)
+
+        CreateUI("TextLabel", {
+            Size = UDim2.new(0, 50, 1, 0),
+            Position = UDim2.new(1, -58, 0, 0),
+            BackgroundTransparency = 1,
+            Text = "RUN ▸",
+            TextColor3 = Theme.CYAN,
+            Font = Enum.Font.GothamBold,
+            TextSize = 10,
+            TextXAlignment = Enum.TextXAlignment.Right
+        }, btn)
+
+        btn.MouseEnter:Connect(function()
+            TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundColor3 = Theme.ROW_HOVER}):Play()
+            TweenService:Create(stroke, TweenInfo.new(0.15), {Color = Theme.CYAN_DIM}):Play()
+        end)
+        btn.MouseLeave:Connect(function()
+            TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundColor3 = Theme.ROW}):Play()
+            TweenService:Create(stroke, TweenInfo.new(0.15), {Color = Theme.BORDER}):Play()
+        end)
+        btn.MouseButton1Click:Connect(function()
+            if callback then task.spawn(callback) end
+        end)
+    end
+
+    function Elements:AddToggle(title, settingKey, default, callback)
+        local state = (Settings[settingKey] ~= nil) and Settings[settingKey] or (default or false)
+        Settings[settingKey] = state
+
+        local row = CreateUI("TextButton", {
+            Size = UDim2.new(1, 0, 0, 34),
+            BackgroundColor3 = Theme.ROW,
+            BorderSizePixel = 0,
+            Text = ""
+        }, Page)
+        AddCorner(5, row)
+        local stroke = AddStroke(1, state and Theme.CYAN_DIM or Theme.BORDER, 0, row)
+
+        CreateUI("TextLabel", {
+            Size = UDim2.new(1, -60, 1, 0),
+            Position = UDim2.new(0, 10, 0, 0),
+            BackgroundTransparency = 1,
+            Text = title,
+            TextColor3 = Theme.TEXT_PRI,
+            Font = Enum.Font.GothamSemibold,
+            TextSize = 12,
+            TextXAlignment = Enum.TextXAlignment.Left
+        }, row)
+
+        local switchBg = CreateUI("Frame", {
+            Size = UDim2.new(0, 38, 0, 20),
+            Position = UDim2.new(1, -48, 0.5, -10),
+            BackgroundColor3 = state and Theme.CYAN or Color3.fromRGB(35, 38, 55),
+            BorderSizePixel = 0
+        }, row)
+        AddCorner(10, switchBg)
+
+        local knob = CreateUI("Frame", {
+            Size = UDim2.new(0, 14, 0, 14),
+            Position = state and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7),
+            BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+            BorderSizePixel = 0
+        }, switchBg)
+        AddCorner(7, knob)
+
+        local function UpdateVisual()
+            TweenService:Create(switchBg, TweenInfo.new(0.18), {BackgroundColor3 = state and Theme.CYAN or Color3.fromRGB(35, 38, 55)}):Play()
+            TweenService:Create(knob, TweenInfo.new(0.18), {Position = state and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7)}):Play()
+            TweenService:Create(stroke, TweenInfo.new(0.18), {Color = state and Theme.CYAN_DIM or Theme.BORDER}):Play()
+        end
+
+        row.MouseButton1Click:Connect(function()
+            state = not state
+            Settings[settingKey] = state
+            SaveSettings()
+            UpdateVisual()
+            if callback then task.spawn(callback, state) end
+        end)
+
+        if state and callback then task.spawn(callback, state) end
+        return {Set = function(v) state = v Settings[settingKey] = v UpdateVisual() end}
+    end
+
+    function Elements:AddDropdown(title, settingKey, options, default, callback)
+        local selected = Settings[settingKey] or default or options[1]
+        Settings[settingKey] = selected
+
+        local btn = CreateUI("TextButton", {
+            Size = UDim2.new(1, 0, 0, 34),
+            BackgroundColor3 = Theme.ROW,
+            BorderSizePixel = 0,
+            Text = ""
+        }, Page)
+        AddCorner(5, btn)
+        AddStroke(1, Theme.BORDER, 0, btn)
+
+        CreateUI("TextLabel", {
+            Size = UDim2.new(0.5, 0, 1, 0),
+            Position = UDim2.new(0, 10, 0, 0),
+            BackgroundTransparency = 1,
+            Text = title,
+            TextColor3 = Theme.TEXT_PRI,
+            Font = Enum.Font.GothamSemibold,
+            TextSize = 12,
+            TextXAlignment = Enum.TextXAlignment.Left
+        }, btn)
+
+        local valLbl = CreateUI("TextLabel", {
+            Size = UDim2.new(0.5, -14, 1, 0),
+            Position = UDim2.new(0.5, 4, 0, 0),
+            BackgroundTransparency = 1,
+            Text = tostring(selected) .. " ▾",
+            TextColor3 = Theme.CYAN,
+            Font = Enum.Font.GothamBold,
+            TextSize = 11,
+            TextXAlignment = Enum.TextXAlignment.Right
+        }, btn)
+
+        local idx = table.find(options, selected) or 1
+        btn.MouseButton1Click:Connect(function()
+            idx = (idx % #options) + 1
+            selected = options[idx]
+            Settings[settingKey] = selected
+            SaveSettings()
+            valLbl.Text = tostring(selected) .. " ▾"
+            if callback then task.spawn(callback, selected) end
+        end)
+    end
+
+    function Elements:AddTextbox(title, placeholder, callback)
+        local row = CreateUI("Frame", {
+            Size = UDim2.new(1, 0, 0, 36),
+            BackgroundColor3 = Theme.ROW,
+            BorderSizePixel = 0
+        }, Page)
+        AddCorner(5, row)
+        AddStroke(1, Theme.BORDER, 0, row)
+
+        CreateUI("TextLabel", {
+            Size = UDim2.new(0.45, 0, 1, 0),
+            Position = UDim2.new(0, 10, 0, 0),
+            BackgroundTransparency = 1,
+            Text = title,
+            TextColor3 = Theme.TEXT_PRI,
+            Font = Enum.Font.GothamSemibold,
+            TextSize = 11,
+            TextXAlignment = Enum.TextXAlignment.Left
+        }, row)
+
+        local box = CreateUI("TextBox", {
+            Size = UDim2.new(0.52, -10, 0, 24),
+            Position = UDim2.new(0.48, 0, 0.5, -12),
+            BackgroundColor3 = Theme.BG,
+            BorderSizePixel = 0,
+            Text = "",
+            PlaceholderText = placeholder or "Enter text...",
+            PlaceholderColor3 = Theme.TEXT_SEC,
+            TextColor3 = Theme.CYAN,
+            Font = Enum.Font.Code,
+            TextSize = 11
+        }, row)
+        AddCorner(4, box)
+
+        box.FocusLost:Connect(function()
+            if callback then callback(box.Text) end
+        end)
+    end
+
+    return Elements
+end
+
+-- ============================================================================
+-- TAB 1: AUTO FARM & COMBAT
+-- ============================================================================
+local TabFarm = CreateTab("Auto Farm")
+TabFarm:AddSection("Combat & Movement Settings")
+TabFarm:AddDropdown("Select Weapon", "SelectWeapon", {"Melee", "Sword", "Blox Fruit", "Gun"}, "Melee")
+TabFarm:AddDropdown("Tween Speed", "TweenSpeed", {180, 250, 320, 400}, 250)
+TabFarm:AddToggle("Bring Mobs (Magnet)", "BringMob", true)
+TabFarm:AddToggle("Fast Attack", "FastAttack", true)
+TabFarm:AddToggle("Auto Buso Haki", "AutoBuso", true)
+
+TabFarm:AddSection("Main Farm")
+TabFarm:AddToggle("Auto Farm Level", "AutoFarmLevel", false, function(enabled)
+    if not enabled then StopTween() return end
+    task.spawn(function()
+        while Settings.AutoFarmLevel do
+            task.wait(0.08)
+            pcall(function()
+                if Settings.AutoBuso then ActivateBuso() end
+                local q = GetQuestData()
+                if not q or not q.Mon then return end
+
+                local questGui = LocalPlayer.PlayerGui:FindFirstChild("Main") and LocalPlayer.PlayerGui.Main:FindFirstChild("Quest")
+                local hasQuest = questGui and questGui.Visible
+
+                if not hasQuest then
+                    TweenTo(q.CFrameQuest)
+                    if (LocalPlayer.Character.HumanoidRootPart.Position - q.CFrameQuest.Position).Magnitude < 12 then
+                        RemoteCommF("StartQuest", q.NameQuest, q.LevelQuest)
+                    end
+                else
+                    local targetMob = nil
+                    for _, v in ipairs(workspace.Enemies:GetChildren()) do
+                        if v.Name == q.Mon and v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 and v:FindFirstChild("HumanoidRootPart") then
+                            targetMob = v
+                            break
+                        end
+                    end
+
+                    if targetMob then
+                        local wName = FindWeaponByType(Settings.SelectWeapon or "Melee")
+                        if wName then EquipWeapon(wName) end
+                        local mobPos = targetMob.HumanoidRootPart.Position
+                        BringMobs(mobPos, q.Mon, 260)
+                        LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(mobPos + Vector3.new(0, 14, 0), mobPos)
+                        if Settings.FastAttack then FastAttack() else SendClick() end
+                    else
+                        TweenTo(q.CFrameMon)
+                    end
+                end
+            end)
+        end
+    end)
+end)
+
+TabFarm:AddToggle("Auto Farm Nearest (Aura)", "AutoFarmNear", false, function(enabled)
+    if not enabled then StopTween() return end
+    task.spawn(function()
+        while Settings.AutoFarmNear do
+            task.wait(0.08)
+            pcall(function()
+                if Settings.AutoBuso then ActivateBuso() end
+                local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                if not hrp then return end
+                for _, v in ipairs(workspace.Enemies:GetChildren()) do
+                    if v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 and v:FindFirstChild("HumanoidRootPart") then
+                        if (hrp.Position - v.HumanoidRootPart.Position).Magnitude <= 300 then
+                            local wName = FindWeaponByType(Settings.SelectWeapon or "Melee")
+                            if wName then EquipWeapon(wName) end
+                            local mobPos = v.HumanoidRootPart.Position
+                            BringMobs(mobPos, nil, 250)
+                            hrp.CFrame = CFrame.new(mobPos + Vector3.new(0, 14, 0), mobPos)
+                            if Settings.FastAttack then FastAttack() else SendClick() end
+                            break
+                        end
+                    end
+                end
+            end)
+        end
+    end)
+end)
+
+TabFarm:AddToggle("Auto Farm Chests", "AutoFarmChest", false, function(enabled)
+    if not enabled then StopTween() return end
+    task.spawn(function()
+        while Settings.AutoFarmChest do
+            task.wait(0.15)
+            pcall(function()
+                local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                if not hrp then return end
+                local closestChest, minDist = nil, math.huge
+                for _, chest in ipairs(CollectionService:GetTagged("_ChestTagged")) do
+                    if not chest:GetAttribute("IsDisabled") then
+                        local pos = chest:GetPivot().Position
+                        local dist = (hrp.Position - pos).Magnitude
+                        if dist < minDist then
+                            minDist = dist
+                            closestChest = chest
+                        end
+                    end
+                end
+                if closestChest then
+                    TweenTo(closestChest:GetPivot(), 320)
+                end
+            end)
+        end
+    end)
+end)
+
+TabFarm:AddSection("Special Farm (Bones & Katakuri)")
+TabFarm:AddToggle("Auto Farm Bones (Sea 3)", "AutoFarmBones", false, function(enabled)
+    if not enabled then StopTween() return end
+    task.spawn(function()
+        while Settings.AutoFarmBones do
+            task.wait(0.08)
+            pcall(function()
+                if Settings.AutoBuso then ActivateBuso() end
+                local boneMobs = {"Reborn Skeleton", "Living Zombie", "Demonic Soul", "Posessed Mummy"}
+                local target = nil
+                for _, v in ipairs(workspace.Enemies:GetChildren()) do
+                    if table.find(boneMobs, v.Name) and v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 and v:FindFirstChild("HumanoidRootPart") then
+                        target = v
+                        break
+                    end
+                end
+                if target then
+                    local wName = FindWeaponByType(Settings.SelectWeapon or "Melee")
+                    if wName then EquipWeapon(wName) end
+                    local pos = target.HumanoidRootPart.Position
+                    BringMobs(pos, nil, 280)
+                    LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(pos + Vector3.new(0, 14, 0), pos)
+                    if Settings.FastAttack then FastAttack() else SendClick() end
+                else
+                    TweenTo(CFrame.new(-9505.8, 172.1, 6158.9))
+                end
+            end)
+        end
+    end)
+end)
+
+TabFarm:AddButton("Random Surprise (Death King)", function()
+    RemoteCommF("Bones", "Buy", 1, 1)
+    Notify("Death King", "Rolled 1x Surprise!", 2.5)
+end)
+
+TabFarm:AddToggle("Auto Cake Prince / Dough King", "AutoCakePrince", false, function(enabled)
+    if not enabled then StopTween() return end
+    task.spawn(function()
+        while Settings.AutoCakePrince do
+            task.wait(0.08)
+            pcall(function()
+                if Settings.AutoBuso then ActivateBuso() end
+                local boss = workspace.Enemies:FindFirstChild("Cake Prince") or workspace.Enemies:FindFirstChild("Dough King")
+                if boss and boss:FindFirstChild("Humanoid") and boss.Humanoid.Health > 0 and boss:FindFirstChild("HumanoidRootPart") then
+                    local wName = FindWeaponByType(Settings.SelectWeapon or "Melee")
+                    if wName then EquipWeapon(wName) end
+                    local pos = boss.HumanoidRootPart.Position
+                    LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(pos + Vector3.new(0, 18, 0), pos)
+                    if Settings.FastAttack then FastAttack() else SendClick() end
+                else
+                    local cakeMobs = {"Cookie Crafter", "Cake Guard", "Baking Staff", "Head Baker"}
+                    local mob = nil
+                    for _, v in ipairs(workspace.Enemies:GetChildren()) do
+                        if table.find(cakeMobs, v.Name) and v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 and v:FindFirstChild("HumanoidRootPart") then
+                            mob = v
+                            break
+                        end
+                    end
+                    if mob then
+                        local wName = FindWeaponByType(Settings.SelectWeapon or "Melee")
+                        if wName then EquipWeapon(wName) end
+                        local pos = mob.HumanoidRootPart.Position
+                        BringMobs(pos, nil, 280)
+                        LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(pos + Vector3.new(0, 14, 0), pos)
+                        if Settings.FastAttack then FastAttack() else SendClick() end
+                    else
+                        TweenTo(CFrame.new(-2021.3, 37.7, -12028.7))
+                    end
+                end
+            end)
+        end
+    end)
+end)
+
+TabFarm:AddSection("Mastery & Custom Skill Delays")
+TabFarm:AddDropdown("Mastery Mode", "MasteryType", {"Blox Fruit", "Gun"}, "Blox Fruit")
+TabFarm:AddDropdown("Kill HP Threshold (%)", "MasteryHP", {20, 30, 40, 50}, 30)
+TabFarm:AddToggle("Auto Farm Mastery", "AutoMastery", false, function(enabled)
+    if not enabled then StopTween() return end
+    task.spawn(function()
+        while Settings.AutoMastery do
+            task.wait(0.08)
+            pcall(function()
+                local q = GetQuestData()
+                if not q or not q.Mon then return end
+                local targetMob = nil
+                for _, v in ipairs(workspace.Enemies:GetChildren()) do
+                    if v.Name == q.Mon and v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 and v:FindFirstChild("HumanoidRootPart") then
+                        targetMob = v
+                        break
+                    end
+                end
+                if targetMob then
+                    local hpPct = (targetMob.Humanoid.Health / targetMob.Humanoid.MaxHealth) * 100
+                    local mobPos = targetMob.HumanoidRootPart.Position
+                    LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(mobPos + Vector3.new(0, 15, 0), mobPos)
+                    if hpPct <= (Settings.MasteryHP or 30) then
+                        local mWeapon = FindWeaponByType(Settings.MasteryType or "Blox Fruit")
+                        if mWeapon then EquipWeapon(mWeapon) end
+                        for _, key in ipairs({"Z", "X", "C", "V"}) do
+                            SendSkill(key)
+                        end
+                        SendClick()
+                    else
+                        local melee = FindWeaponByType("Melee")
+                        if melee then EquipWeapon(melee) end
+                        if Settings.FastAttack then FastAttack() else SendClick() end
+                    end
+                else
+                    TweenTo(q.CFrameMon)
+                end
+            end)
+        end
+    end)
+end)
+
+TabFarm:AddDropdown("Skill Z Delay (s)", "DelayZ", {0.2, 0.35, 0.6, 1.0, 2.0}, 0.35)
+TabFarm:AddDropdown("Skill X Delay (s)", "DelayX", {0.2, 0.35, 0.6, 1.0, 2.0}, 0.35)
+TabFarm:AddDropdown("Skill C Delay (s)", "DelayC", {0.2, 0.35, 0.6, 1.0, 2.0}, 0.35)
+TabFarm:AddDropdown("Skill V Delay (s)", "DelayV", {0.2, 0.35, 0.6, 1.0, 2.0}, 0.35)
+TabFarm:AddToggle("Auto Spam Skill (Per-Key Delay)", "AutoSpamSkill", false, function()
+    for _, key in ipairs({"Z", "X", "C", "V"}) do
+        task.spawn(function()
+            while Settings.AutoSpamSkill do
+                local d = Settings["Delay" .. key] or 0.35
+                task.wait(d)
+                if Settings.AutoSpamSkill and (Settings.AutoFarmLevel or Settings.AutoFarmNear or Settings.AutoFarmBones or Settings.AutoCakePrince or Settings.AutoAimbot) then
+                    SendSkill(key)
+                end
+            end
+        end)
+    end
+end)
+
+TabFarm:AddSection("Combat / Aimbot & PVP")
+TabFarm:AddDropdown("Aimbot Target", "AimbotMode", {"Both", "Players", "Enemies"}, "Both")
+TabFarm:AddDropdown("Aimbot Range", "AimbotRange", {200, 350, 500, 800}, 350)
+TabFarm:AddToggle("Ignore Teammates (Same Team)", "AimbotIgnoreTeammates", true)
+TabFarm:AddToggle("Ignore Allies / Crew / Friends", "AimbotIgnoreAllies", true)
+TabFarm:AddToggle("Auto Aimbot / Lock Target", "AutoAimbot", false, function()
+    task.spawn(function()
+        while Settings.AutoAimbot do
+            task.wait(0.05)
+            pcall(function()
+                local targetPart = GetAimbotTarget(Settings.AimbotMode or "Both")
+                local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                if targetPart and hrp then
+                    hrp.CFrame = CFrame.lookAt(hrp.Position, targetPart.Position)
+                    if Settings.FastAttack then FastAttack() else SendClick() end
+                end
+            end)
+        end
+    end)
+end)
+TabFarm:AddToggle("Auto Dash / Mobility (Q)", "AutoDash", false, function()
+    task.spawn(function()
+        while Settings.AutoDash do
+            task.wait(0.45)
+            pcall(function()
+                SendSkill("Q")
+            end)
+        end
+    end)
+end)
+TabFarm:AddToggle("Smart Ken Haki (Dodge on Low HP)", "SmartKenDodge", false, function()
+    task.spawn(function()
+        while Settings.SmartKenDodge do
+            task.wait(0.4)
+            pcall(function()
+                local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+                if hum and hum.Health > 0 then
+                    local hpRatio = hum.Health / math.max(hum.MaxHealth, 1)
+                    if hpRatio < 0.75 and not LocalPlayer:GetAttribute("KenActive") then
+                        ReplicatedStorage.Remotes.CommE:FireServer("Ken", true)
+                    end
+                end
+            end)
+        end
+    end)
+end)
+
+-- ============================================================================
+-- TAB 2: BOSSES & RAIDS
+-- ============================================================================
+local TabBossRaid = CreateTab("Boss & Raid")
+TabBossRaid:AddSection("Auto Boss")
+local BossList = {
+    "The Gorilla King", "Bobby", "The Saw", "Yeti", "Mob Leader", "Vice Admiral",
+    "Warden", "Chief Warden", "Swan", "Magma Admiral", "Fishman Lord", "Wysper",
+    "Thunder God", "Cyborg", "Saber Expert", "Diamond", "Jeremy", "Fajita",
+    "Don Swan", "Smoke Admiral", "Cursed Captain", "Darkbeard", "Order",
+    "Awakened Ice Admiral", "Tide Keeper", "Stone", "Island Empress", "Kilo Admiral",
+    "Captain Elephant", "Beautiful Pirate", "rip_indra True Form", "Longma", "Soul Reaper"
+}
+TabBossRaid:AddDropdown("Select Boss", "SelectedBoss", BossList, BossList[1])
+TabBossRaid:AddToggle("Auto Farm Selected Boss", "AutoFarmBoss", false, function(enabled)
+    if not enabled then StopTween() return end
+    task.spawn(function()
+        while Settings.AutoFarmBoss do
+            task.wait(0.08)
+            pcall(function()
+                if Settings.AutoBuso then ActivateBuso() end
+                local bName = Settings.SelectedBoss
+                local boss = workspace.Enemies:FindFirstChild(bName) or ReplicatedStorage:FindFirstChild(bName)
+                if boss and boss:FindFirstChild("Humanoid") and boss.Humanoid.Health > 0 and boss:FindFirstChild("HumanoidRootPart") then
+                    local wName = FindWeaponByType(Settings.SelectWeapon or "Melee")
+                    if wName then EquipWeapon(wName) end
+                    local pos = boss.HumanoidRootPart.Position
+                    if (LocalPlayer.Character.HumanoidRootPart.Position - pos).Magnitude > 100 then
+                        TweenTo(CFrame.new(pos + Vector3.new(0, 18, 0)))
+                    else
+                        LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(pos + Vector3.new(0, 18, 0), pos)
+                        if Settings.FastAttack then FastAttack() else SendClick() end
+                    end
+                elseif Settings.AutoHopNoBoss then
+                    HopLowServer()
+                    task.wait(5)
+                end
+            end)
+        end
+    end)
+end)
+
+TabBossRaid:AddToggle("Auto Farm All Spawned Bosses", "AutoAllBoss", false, function(enabled)
+    if not enabled then StopTween() return end
+    task.spawn(function()
+        while Settings.AutoAllBoss do
+            task.wait(0.1)
+            pcall(function()
+                if Settings.AutoBuso then ActivateBuso() end
+                local targetBoss = nil
+                for _, bName in ipairs(BossList) do
+                    local b = workspace.Enemies:FindFirstChild(bName)
+                    if b and b:FindFirstChild("Humanoid") and b.Humanoid.Health > 0 and b:FindFirstChild("HumanoidRootPart") then
+                        targetBoss = b
+                        break
+                    end
+                end
+                if targetBoss then
+                    local wName = FindWeaponByType(Settings.SelectWeapon or "Melee")
+                    if wName then EquipWeapon(wName) end
+                    local pos = targetBoss.HumanoidRootPart.Position
+                    if (LocalPlayer.Character.HumanoidRootPart.Position - pos).Magnitude > 100 then
+                        TweenTo(CFrame.new(pos + Vector3.new(0, 18, 0)))
+                    else
+                        LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(pos + Vector3.new(0, 18, 0), pos)
+                        if Settings.FastAttack then FastAttack() else SendClick() end
+                    end
+                end
+            end)
+        end
+    end)
+end)
+
+TabBossRaid:AddToggle("Auto Elite Hunter (Sea 3)", "AutoEliteHunter", false, function(enabled)
+    if not enabled then StopTween() return end
+    task.spawn(function()
+        while Settings.AutoEliteHunter do
+            task.wait(0.1)
+            pcall(function()
+                if Settings.AutoBuso then ActivateBuso() end
+                local eliteNames = {"Deandre", "Urban", "Diablo"}
+                local elite = nil
+                for _, name in ipairs(eliteNames) do
+                    local e = workspace.Enemies:FindFirstChild(name) or ReplicatedStorage:FindFirstChild(name)
+                    if e and e:FindFirstChild("Humanoid") and e.Humanoid.Health > 0 and e:FindFirstChild("HumanoidRootPart") then
+                        elite = e
+                        break
+                    end
+                end
+                if elite then
+                    local questGui = LocalPlayer.PlayerGui:FindFirstChild("Main") and LocalPlayer.PlayerGui.Main:FindFirstChild("Quest")
+                    if not (questGui and questGui.Visible) then
+                        RemoteCommF("EliteHunter")
+                    end
+                    local wName = FindWeaponByType(Settings.SelectWeapon or "Melee")
+                    if wName then EquipWeapon(wName) end
+                    local pos = elite.HumanoidRootPart.Position
+                    if (LocalPlayer.Character.HumanoidRootPart.Position - pos).Magnitude > 100 then
+                        TweenTo(CFrame.new(pos + Vector3.new(0, 16, 0)))
+                    else
+                        LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(pos + Vector3.new(0, 16, 0), pos)
+                        if Settings.FastAttack then FastAttack() else SendClick() end
+                    end
+                end
+            end)
+        end
+    end)
+end)
+
+TabBossRaid:AddSection("Dungeon & Raids")
+local RaidChips = {"Flame", "Ice", "Quake", "Light", "Dark", "Spider", "Rumble", "Magma", "Buddha", "Sand", "Phoenix", "Dough"}
+TabBossRaid:AddDropdown("Select Raid Chip", "SelectedChip", RaidChips, "Flame")
+TabBossRaid:AddButton("Buy Microchip", function()
+    RemoteCommF("RaidsNpc", "Select", Settings.SelectedChip or "Flame")
+    Notify("Raid", "Bought " .. (Settings.SelectedChip or "Flame") .. " Microchip!", 2.5)
+end)
+
+TabBossRaid:AddToggle("Auto Raid (Safe Attack / Aura + Next Island)", "AutoRaid", false, function(enabled)
+    if not enabled then StopTween() return end
+    task.spawn(function()
+        while Settings.AutoRaid do
+            task.wait(0.08)
+            pcall(function()
+                if Settings.AutoBuso then ActivateBuso() end
+                local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                if not hrp then return end
+
+                local raidMob = nil
+                for _, v in ipairs(workspace.Enemies:GetChildren()) do
+                    if v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 and v:FindFirstChild("HumanoidRootPart") then
+                        if (hrp.Position - v.HumanoidRootPart.Position).Magnitude <= 600 then
+                            raidMob = v
+                            break
+                        end
+                    end
+                end
+
+                if raidMob then
+                    local wName = FindWeaponByType(Settings.SelectWeapon or "Melee")
+                    if wName then EquipWeapon(wName) end
+                    local mPos = raidMob.HumanoidRootPart.Position
+                    BringMobs(mPos, nil, 350)
+                    hrp.CFrame = CFrame.new(mPos + Vector3.new(0, 18, 0), mPos)
+                    if Settings.FastAttack then FastAttack() else SendClick() end
+                    if Settings.AutoSpamSkill then
+                        for _, key in ipairs({"Z", "X", "C", "V"}) do
+                            SendSkill(key)
+                        end
+                    end
+                else
+                    local locations = workspace._WorldOrigin:FindFirstChild("Locations")
+                    if locations then
+                        for i = 5, 1, -1 do
+                            local island = locations:FindFirstChild("Island " .. i)
+                            if island and (hrp.Position - island.Position).Magnitude < 3500 then
+                                TweenTo(island.CFrame * CFrame.new(0, 65, 0), 300)
+                                break
+                            end
+                        end
+                    end
+                end
+            end)
+        end
+    end)
+end)
+
+TabBossRaid:AddToggle("Auto Awaken Skill", "AutoAwaken", false, function()
+    task.spawn(function()
+        while Settings.AutoAwaken do
+            task.wait(1)
+            pcall(function()
+                RemoteCommF("Awakener", "Check")
+                RemoteCommF("Awakener", "Awaken")
+            end)
+        end
+    end)
+end)
+
+TabBossRaid:AddToggle("Auto Law Raid (Order)", "AutoLawRaid", false, function(enabled)
+    if not enabled then StopTween() return end
+    task.spawn(function()
+        while Settings.AutoLawRaid do
+            task.wait(0.1)
+            pcall(function()
+                if Settings.AutoBuso then ActivateBuso() end
+                local order = workspace.Enemies:FindFirstChild("Order")
+                if order and order:FindFirstChild("Humanoid") and order.Humanoid.Health > 0 and order:FindFirstChild("HumanoidRootPart") then
+                    local wName = FindWeaponByType(Settings.SelectWeapon or "Melee")
+                    if wName then EquipWeapon(wName) end
+                    local pos = order.HumanoidRootPart.Position
+                    LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(pos + Vector3.new(0, 18, 0), pos)
+                    if Settings.FastAttack then FastAttack() else SendClick() end
+                else
+                    if not (LocalPlayer.Backpack:FindFirstChild("Microchip") or LocalPlayer.Character:FindFirstChild("Microchip")) then
+                        RemoteCommF("BlackbeardReward", "Microchip", "1")
+                        RemoteCommF("BlackbeardReward", "Microchip", "2")
+                    end
+                end
+            end)
+        end
+    end)
+end)
+
+-- ============================================================================
+-- TAB 3: SEA EVENTS, LEVIATHAN & RACE V4
+-- ============================================================================
+local TabSeaRace = CreateTab("Sea & Race")
+TabSeaRace:AddSection("Sea Events, Boat & Leviathan")
+TabSeaRace:AddToggle("Auto Sea Beast (Attack)", "AutoSeaBeast", false, function(enabled)
+    if not enabled then StopTween() return end
+    task.spawn(function()
+        while Settings.AutoSeaBeast do
+            task.wait(0.1)
+            pcall(function()
+                local sbFolder = workspace:FindFirstChild("SeaBeasts")
+                local sb = sbFolder and sbFolder:FindFirstChildOfClass("Model")
+                if sb and sb:FindFirstChild("HumanoidRootPart") then
+                    local pos = sb.HumanoidRootPart.Position
+                    LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(pos + Vector3.new(0, 45, 0), pos)
+                    local fruit = FindWeaponByType("Blox Fruit") or FindWeaponByType("Sword")
+                    if fruit then EquipWeapon(fruit) end
+                    for _, key in ipairs({"Z", "X", "C", "V"}) do
+                        SendSkill(key)
+                    end
+                end
+            end)
+        end
+    end)
+end)
+
+TabSeaRace:AddToggle("Auto TerrorShark / Ship / Leviathan", "AutoSeaBosses", false, function(enabled)
+    if not enabled then StopTween() return end
+    task.spawn(function()
+        while Settings.AutoSeaBosses do
+            task.wait(0.12)
+            pcall(function()
+                local targetModel = nil
+                local seaTargets = {"TerrorShark", "Leviathan", "Terrorshark", "PirateBrigade", "PirateGrandBrigade", "GhostShip", "LeviathanSegment"}
+                for _, name in ipairs(seaTargets) do
+                    local m = workspace:FindFirstChild(name) or workspace.Enemies:FindFirstChild(name)
+                    if m then
+                        targetModel = m
+                        break
+                    end
+                end
+                if not targetModel then
+                    for _, v in ipairs(workspace:GetDescendants()) do
+                        if v:IsA("Model") and (string.find(v.Name, "Leviathan") or string.find(v.Name, "Terror") or string.find(v.Name, "Ship")) and v:FindFirstChild("HumanoidRootPart") then
+                            targetModel = v
+                            break
+                        end
+                    end
+                end
+                if targetModel and targetModel:FindFirstChild("HumanoidRootPart") then
+                    local pos = targetModel.HumanoidRootPart.Position
+                    LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(pos + Vector3.new(0, 35, 0), pos)
+                    local wep = FindWeaponByType("Blox Fruit") or FindWeaponByType("Melee") or FindWeaponByType("Sword")
+                    if wep then EquipWeapon(wep) end
+                    if Settings.FastAttack then FastAttack() else SendClick() end
+                    for _, key in ipairs({"Z", "X", "C", "V"}) do
+                        SendSkill(key)
+                    end
+                end
+            end)
+        end
+    end)
+end)
+
+TabSeaRace:AddToggle("Auto Sail Boat Forward", "AutoSailBoat", false, function()
+    task.spawn(function()
+        while Settings.AutoSailBoat do
+            task.wait(0.1)
+            pcall(function()
+                local char = LocalPlayer.Character
+                local hum = char and char:FindFirstChild("Humanoid")
+                if hum and hum.SeatPart and hum.SeatPart:IsA("VehicleSeat") then
+                    hum.SeatPart.Throttle = 1
+                end
+            end)
+        end
+    end)
+end)
+
+TabSeaRace:AddToggle("Auto Repair Boat (Shipwright)", "AutoRepairBoat", false, function()
+    task.spawn(function()
+        while Settings.AutoRepairBoat do
+            task.wait(0.5)
+            pcall(function()
+                local hammer = LocalPlayer.Backpack:FindFirstChild("Wooden Plank") or LocalPlayer.Character:FindFirstChild("Wooden Plank")
+                if hammer then
+                    EquipWeapon("Wooden Plank")
+                    SendClick()
+                end
+            end)
+        end
+    end)
+end)
+
+TabSeaRace:AddToggle("Auto Tow Leviathan Heart to Tiki", "AutoTowLeviathan", false, function(enabled)
+    if not enabled then StopTween() return end
+    task.spawn(function()
+        while Settings.AutoTowLeviathan do
+            task.wait(0.25)
+            pcall(function()
+                local char = LocalPlayer.Character
+                local hum = char and char:FindFirstChild("Humanoid")
+                if hum and hum.SeatPart and hum.SeatPart:IsA("VehicleSeat") then
+                    local boatModel = hum.SeatPart:FindFirstAncestorOfClass("Model")
+                    local heart = workspace:FindFirstChild("LeviathanHeart", true)
+                    if boatModel and heart then
+                        local tikiPos = Vector3.new(-16224.0, 15.0, 439.0)
+                        boatModel:PivotTo(CFrame.lookAt(boatModel:GetPivot().Position, tikiPos))
+                        hum.SeatPart.Throttle = 1
+                    end
+                end
+            end)
+        end
+    end)
+end)
+
+TabSeaRace:AddToggle("Auto Prehistoric Island Volcano / Bones", "AutoPrehistoricFarm", false, function(enabled)
+    if not enabled then StopTween() return end
+    task.spawn(function()
+        while Settings.AutoPrehistoricFarm do
+            task.wait(0.15)
+            pcall(function()
+                local pre = workspace.Map:FindFirstChild("PrehistoricIsland")
+                if not pre then return end
+                local lavaGolem = nil
+                for _, v in ipairs(workspace.Enemies:GetChildren()) do
+                    if string.find(v.Name, "Lava") or string.find(v.Name, "Golem") then
+                        if v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 and v:FindFirstChild("HumanoidRootPart") then
+                            lavaGolem = v
+                            break
+                        end
+                    end
+                end
+                if lavaGolem then
+                    local wName = FindWeaponByType(Settings.SelectWeapon or "Melee")
+                    if wName then EquipWeapon(wName) end
+                    local pos = lavaGolem.HumanoidRootPart.Position
+                    LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(pos + Vector3.new(0, 14, 0), pos)
+                    if Settings.FastAttack then FastAttack() else SendClick() end
+                else
+                    for _, part in ipairs(pre:GetDescendants()) do
+                        if part:IsA("ProximityPrompt") then
+                            TweenTo(part.Parent:GetPivot(), 300)
+                            fireproximityprompt(part)
+                            break
+                        end
+                    end
+                end
+            end)
+        end
+    end)
+end)
+
+TabSeaRace:AddButton("Teleport to Mirage Island", function()
+    local mirage = workspace.Map:FindFirstChild("MysticIsland")
+    if mirage then
+        TweenTo(mirage:GetPivot() * CFrame.new(0, 150, 0), 320)
+        Notify("Mirage Island", "Tweening to Mirage Island!", 3)
+    else
+        Notify("Not Found", "Mirage Island is not spawned!", 3)
+    end
+end)
+
+TabSeaRace:AddButton("Teleport to Highest Point (Mirage)", function()
+    local mirage = workspace.Map:FindFirstChild("MysticIsland")
+    if mirage then
+        local highestPart, maxY = nil, -math.huge
+        for _, v in ipairs(mirage:GetDescendants()) do
+            if v:IsA("BasePart") and v.Position.Y > maxY then
+                maxY = v.Position.Y
+                highestPart = v
+            end
+        end
+        if highestPart then
+            TweenTo(highestPart.CFrame * CFrame.new(0, 8, 0), 320)
+        end
+    end
+end)
+
+TabSeaRace:AddButton("Teleport to Prehistoric Island", function()
+    local pre = workspace.Map:FindFirstChild("PrehistoricIsland")
+    if pre then
+        TweenTo(pre:GetPivot() * CFrame.new(0, 120, 0), 320)
+        Notify("Prehistoric", "Tweening to Prehistoric Island!", 3)
+    else
+        Notify("Not Found", "Prehistoric Island is not spawned!", 3)
+    end
+end)
+
+TabSeaRace:AddSection("Race V2 / V3 / V4")
+TabSeaRace:AddButton("Start Race V2 Quest (Alchemist)", function()
+    RemoteCommF("Alchemist", "1")
+    RemoteCommF("Alchemist", "2")
+    Notify("Race V2", "Accepted Race V2 Flower Quest!", 3)
+end)
+TabSeaRace:AddButton("Upgrade Race V2 (Complete)", function()
+    RemoteCommF("Alchemist", "3")
+    Notify("Race V2", "Sent V2 Upgrade Request!", 3)
+end)
+TabSeaRace:AddButton("Start / Complete Race V3 (Arowe)", function()
+    RemoteCommF("Wenlocktoad", "1")
+    RemoteCommF("Wenlocktoad", "2")
+    RemoteCommF("Wenlocktoad", "3")
+    Notify("Race V3", "Checked Race V3 Quest with Arowe!", 3)
+end)
+TabSeaRace:AddButton("Teleport to Temple of Time", function()
+    TweenTo(CFrame.new(28286.3, 14896.5, 102.6), 350)
+end)
+TabSeaRace:AddButton("Pull Lever (Temple of Time)", function()
+    local lever = workspace.Map:FindFirstChild("TempleOfTime") and workspace.Map.TempleOfTime:FindFirstChild("Lever", true)
+    if lever then
+        TweenTo(lever:GetPivot())
+        task.wait(1)
+        if lever:FindFirstChildOfClass("ProximityPrompt") then
+            fireproximityprompt(lever:FindFirstChildOfClass("ProximityPrompt"))
+        end
+    end
+end)
+TabSeaRace:AddToggle("Auto Activate Race V3 & V4", "AutoRaceV3V4", false, function()
+    task.spawn(function()
+        while Settings.AutoRaceV3V4 do
+            task.wait(0.8)
+            pcall(function()
+                RemoteCommF("ActivateAbility")
+                SendSkill("Y")
+            end)
+        end
+    end)
+end)
+
+-- ============================================================================
+-- TAB 4: SPECIAL ITEMS & MULTI-STEP QUESTS
+-- ============================================================================
+local TabItems = CreateTab("Items & Quests")
+TabItems:AddSection("Multi-Step Item Quest Automations")
+TabItems:AddButton("Auto Soul Guitar Puzzle & Craft", function()
+    task.spawn(function()
+        Notify("Soul Guitar", "Running Soul Guitar puzzle steps...", 3)
+        pcall(function()
+            TweenTo(CFrame.new(-9515.3, 164.0, 5786.0), 320)
+            task.wait(1.5)
+            RemoteCommF("gravestoneEvent", 2)
+            task.wait(0.4)
+            RemoteCommF("gravestoneEvent", 2, true)
+            task.wait(0.4)
+            RemoteCommF("GuitarPuzzleProgress", "Check")
+            RemoteCommF("GuitarPuzzleProgress", "Trophies")
+            RemoteCommF("GuitarPuzzleProgress", "Pipes")
+            RemoteCommF("GuitarPuzzleProgress", "Guitar")
+        end)
+        Notify("Soul Guitar", "Completed Soul Guitar puzzle/craft calls!", 3)
+    end)
+end)
+
+TabItems:AddButton("Auto Saber Puzzle & Expert (Sea 1)", function()
+    task.spawn(function()
+        Notify("Saber", "Activating Jungle plates & checking Saber...", 3)
+        pcall(function()
+            local jungle = workspace.Map:FindFirstChild("Jungle")
+            if jungle then
+                for _, v in ipairs(jungle:GetDescendants()) do
+                    if v:IsA("BasePart") and string.find(v.Name, "Plate") then
+                        LocalPlayer.Character.HumanoidRootPart.CFrame = v.CFrame
+                        task.wait(0.25)
+                    end
+                end
+            end
+            RemoteCommF("ProQuestProgress", "SickMan")
+            RemoteCommF("ProQuestProgress", "RichSon")
+            RemoteCommF("ProQuestProgress", "PlaceRelic")
+        end)
+        Notify("Saber", "Saber quest steps executed!", 3)
+    end)
+end)
+
+TabItems:AddButton("Auto Pole V1 & V2 Check", function()
+    RemoteCommF("ThunderGodQuest", "Start")
+    RemoteCommF("ThunderGodQuest", "Buy")
+    RemoteCommF("Pole2Quest", "Start")
+    RemoteCommF("Pole2Quest", "Buy")
+    Notify("Pole V1/V2", "Sent Pole V1 & V2 quest/upgrade requests!", 3)
+end)
+
+TabItems:AddButton("Buy Midnight Blade [100 Ectoplasm]", function()
+    RemoteCommF("Ectoplasm", "BuyCheck", 3)
+    RemoteCommF("Ectoplasm", "Buy", 3)
+    Notify("Midnight Blade", "Sent Midnight Blade purchase request!", 3)
+end)
+
+TabItems:AddButton("Check & Advance CDK / TTK / Shark Anchor / Dragon", function()
+    RemoteCommF("CDKQuest", "Progress")
+    RemoteCommF("CDKQuest", "StartTrial", "Good")
+    RemoteCommF("CDKQuest", "StartTrial", "Evil")
+    RemoteCommF("TTKQuest", "Progress")
+    RemoteCommF("SharkAnchorQuest", "Progress")
+    RemoteCommF("DragonQuest", "Progress")
+    Notify("Legendary Quests", "Checked & advanced CDK, TTK, Shark Anchor & Dragon!", 3)
+end)
+
+TabItems:AddSection("Auto Item & Gear Helpers")
+TabItems:AddToggle("Auto Collect Mirage / Prehistoric Drops", "AutoCollectSpecialDrops", false, function(enabled)
+    if not enabled then StopTween() return end
+    task.spawn(function()
+        while Settings.AutoCollectSpecialDrops do
+            task.wait(0.25)
+            pcall(function()
+                local targetNames = {"BlueGear", "Dinosaur", "Bone", "DragonScale", "Fool's Gold", "MutantTooth", "SharkTooth", "LeviathanScale", "DragonEgg"}
+                for _, obj in ipairs(workspace:GetDescendants()) do
+                    if (obj:IsA("BasePart") or obj:IsA("Tool")) and table.find(targetNames, obj.Name) then
+                        local cf = obj:IsA("Tool") and obj:FindFirstChild("Handle") and obj.Handle.CFrame or obj:GetPivot()
+                        TweenTo(cf, 320)
+                        break
+                    end
+                end
+            end)
+        end
+    end)
+end)
+
+TabItems:AddToggle("Auto Interact Nearby Prompts", "AutoFirePrompts", false, function()
+    task.spawn(function()
+        while Settings.AutoFirePrompts do
+            task.wait(0.35)
+            pcall(function()
+                local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                if not hrp then return end
+                for _, prompt in ipairs(workspace:GetDescendants()) do
+                    if prompt:IsA("ProximityPrompt") then
+                        local parentPos = prompt.Parent and prompt.Parent:GetPivot().Position
+                        if parentPos and (hrp.Position - parentPos).Magnitude <= 25 then
+                            fireproximityprompt(prompt)
+                        end
+                    end
+                end
+            end)
+        end
+    end)
+end)
+
+-- ============================================================================
+-- TAB 5: DEVIL FRUITS & STATS
+-- ============================================================================
+local TabFruitStats = CreateTab("Fruit & Stats")
+TabFruitStats:AddSection("Devil Fruit Automation")
+TabFruitStats:AddToggle("Auto Random Fruit (Zioles)", "AutoRandomFruit", false, function()
+    task.spawn(function()
+        while Settings.AutoRandomFruit do
+            RemoteCommF("Cousin", "Buy")
+            task.wait(5)
+        end
+    end)
+end)
+
+local AlertedFruits = {}
+TabFruitStats:AddToggle("Auto Collect Spawned Fruits", "AutoGrabFruit", false, function(enabled)
+    if not enabled then StopTween() return end
+    task.spawn(function()
+        while Settings.AutoGrabFruit do
+            task.wait(0.2)
+            pcall(function()
+                for _, obj in ipairs(workspace:GetChildren()) do
+                    if obj:IsA("Tool") and string.find(obj.Name, "Fruit") and obj:FindFirstChild("Handle") then
+                        if not AlertedFruits[obj] then
+                            AlertedFruits[obj] = true
+                            SendWebhook("Devil Fruit Detected / Collected", "Found spawned fruit: **" .. obj.Name .. "**")
+                        end
+                        TweenTo(obj.Handle.CFrame, 320)
+                        break
+                    end
+                end
+            end)
+        end
+    end)
+end)
+
+TabFruitStats:AddToggle("Auto Store Fruits to Inventory", "AutoStoreFruit", false, function()
+    task.spawn(function()
+        while Settings.AutoStoreFruit do
+            task.wait(0.5)
+            pcall(function()
+                for _, container in ipairs({LocalPlayer.Backpack, LocalPlayer.Character}) do
+                    if container then
+                        for _, item in ipairs(container:GetChildren()) do
+                            if item:IsA("Tool") and string.find(item.Name, "Fruit") then
+                                local origName = item:GetAttribute("OriginalName") or item.Name
+                                local stored = RemoteCommF("StoreFruit", origName, item)
+                                if stored then
+                                    SendWebhook("Devil Fruit Stored", "Stored **" .. tostring(origName) .. "** into inventory!")
+                                end
+                            end
+                        end
+                    end
+                end
+            end)
+        end
+    end)
+end)
+
+TabFruitStats:AddSection("Auto Stats Allocation")
+TabFruitStats:AddDropdown("Stat Points Per Tick", "StatAmount", {1, 3, 5, 10, 50}, 3)
+TabFruitStats:AddToggle("Auto Melee", "StatMelee", false, function()
+    task.spawn(function()
+        while Settings.StatMelee do
+            RemoteCommF("AddPoint", "Melee", Settings.StatAmount or 3)
+            task.wait(0.25)
+        end
+    end)
+end)
+TabFruitStats:AddToggle("Auto Defense", "StatDefense", false, function()
+    task.spawn(function()
+        while Settings.StatDefense do
+            RemoteCommF("AddPoint", "Defense", Settings.StatAmount or 3)
+            task.wait(0.25)
+        end
+    end)
+end)
+TabFruitStats:AddToggle("Auto Sword", "StatSword", false, function()
+    task.spawn(function()
+        while Settings.StatSword do
+            RemoteCommF("AddPoint", "Sword", Settings.StatAmount or 3)
+            task.wait(0.25)
+        end
+    end)
+end)
+TabFruitStats:AddToggle("Auto Gun", "StatGun", false, function()
+    task.spawn(function()
+        while Settings.StatGun do
+            RemoteCommF("AddPoint", "Gun", Settings.StatAmount or 3)
+            task.wait(0.25)
+        end
+    end)
+end)
+TabFruitStats:AddToggle("Auto Blox Fruit", "StatFruit", false, function()
+    task.spawn(function()
+        while Settings.StatFruit do
+            RemoteCommF("AddPoint", "Demon Fruit", Settings.StatAmount or 3)
+            task.wait(0.25)
+        end
+    end)
+end)
+
+-- ============================================================================
+-- TAB 6: STATUS, SERVER & WEBHOOK
+-- ============================================================================
+local TabServer = CreateTab("Status & Server")
+TabServer:AddSection("World Status")
+local LblTimer = TabServer:AddLabel("Server Uptime: Loading...")
+local LblChalice = TabServer:AddLabel("Next Chalice/Fist: Calculating...")
+local LblElite = TabServer:AddLabel("Elite Hunter: Checking...")
+local LblMirage = TabServer:AddLabel("Mirage Island: ❌  |  Prehistoric: ❌")
+local LblMoon = TabServer:AddLabel("Moon Phase: Checking...")
+
+local LastAlertedMirage = false
+local LastAlertedPre = false
+local LastAlertedMoon = false
+local AlertedBosses = {}
+local RaidBossNames = {"rip_indra True Form", "Dough King", "Cake Prince", "Darkbeard", "Soul Reaper", "Cursed Captain", "Order", "Leviathan"}
+
+task.spawn(function()
+    while task.wait(1) do
+        pcall(function()
+            local t = workspace.DistributedGameTime
+            LblTimer.SetText(string.format("Server Uptime: %dh %dm %ds", math.floor(t / 3600), math.floor(t % 3600 / 60), math.floor(t % 60)))
+
+            local rem = 14400 - (t % 14400)
+            LblChalice.SetText(string.format("Next Chalice/Fist: %dh %dm %ds", math.floor(rem / 3600), math.floor(rem % 3600 / 60), math.floor(rem % 60)))
+
+            local eliteFound = false
+            for _, name in ipairs({"Deandre", "Urban", "Diablo"}) do
+                if workspace.Enemies:FindFirstChild(name) or ReplicatedStorage:FindFirstChild(name) then
+                    eliteFound = true
+                    break
+                end
+            end
+            LblElite.SetText("Elite Hunter: " .. (eliteFound and "✅ Spawned" or "❌ Not Spawned"))
+
+            local mirageObj = workspace.Map:FindFirstChild("MysticIsland")
+            local preObj = workspace.Map:FindFirstChild("PrehistoricIsland")
+            LblMirage.SetText("Mirage Island: " .. (mirageObj and "✅" or "❌") .. "  |  Prehistoric: " .. (preObj and "✅" or "❌"))
+
+            local sky = Lighting:FindFirstChild("Sky") or Lighting:FindFirstChild("FantasySky")
+            local moonId = sky and sky.MoonTextureId or ""
+            local isFullMoon = (moonId == "http://www.roblox.com/asset/?id=9709149431")
+            LblMoon.SetText("Moon Phase: " .. (isFullMoon and "🌕 Full Moon" or "🌑 Normal Moon") .. " (" .. math.floor(Lighting.ClockTime) .. "h)")
+
+            if mirageObj and not LastAlertedMirage then
+                LastAlertedMirage = true
+                SendWebhook("Mirage Island Spawned", "MysticIsland has appeared in the server!")
+            elseif not mirageObj then
+                LastAlertedMirage = false
+            end
+
+            if preObj and not LastAlertedPre then
+                LastAlertedPre = true
+                SendWebhook("Prehistoric Island Spawned", "PrehistoricIsland has appeared in the server!")
+            elseif not preObj then
+                LastAlertedPre = false
+            end
+
+            if isFullMoon and not LastAlertedMoon then
+                LastAlertedMoon = true
+                SendWebhook("Full Moon Detected", "Full moon is active in the current server!")
+            elseif not isFullMoon then
+                LastAlertedMoon = false
+            end
+
+            for _, rbName in ipairs(RaidBossNames) do
+                local rb = workspace.Enemies:FindFirstChild(rbName) or ReplicatedStorage:FindFirstChild(rbName) or workspace:FindFirstChild(rbName)
+                if rb and not AlertedBosses[rbName] then
+                    AlertedBosses[rbName] = true
+                    SendWebhook("Raid Boss Spawned", "Boss **" .. rbName .. "** has spawned in the server!")
+                elseif not rb then
+                    AlertedBosses[rbName] = false
+                end
+            end
+
+            for _, obj in ipairs(workspace:GetChildren()) do
+                if obj:IsA("Tool") and string.find(obj.Name, "Fruit") and not AlertedFruits[obj] then
+                    AlertedFruits[obj] = true
+                    SendWebhook("Devil Fruit Spawned", "A **" .. obj.Name .. "** spawned on the ground!")
+                end
+            end
+        end)
+    end
+end)
+
+TabServer:AddSection("Discord Webhook & Auto Hop")
+TabServer:AddTextbox("Webhook URL", "https://discord.com/api/webhooks/...", function(txt)
+    Settings.WebhookUrl = txt
+    SaveSettings()
+end)
+TabServer:AddToggle("Enable Discord Webhook Alerts", "EnableWebhook", false)
+TabServer:AddButton("Send Test Webhook", function()
+    SendWebhook("Test Alert", "Webhook connection is working properly.")
+    Notify("Webhook", "Sent test notification!", 2.5)
+end)
+TabServer:AddToggle("Auto Hop If Selected Boss Missing", "AutoHopNoBoss", false)
+
+TabServer:AddSection("Server & JobId")
+local InputJobId = ""
+TabServer:AddTextbox("JobId", "Paste JobId here...", function(txt)
+    InputJobId = txt
+end)
+TabServer:AddButton("Join JobId", function()
+    if InputJobId ~= "" then
+        Notify("Server Browser", "Teleporting to JobId...", 3)
+        ReplicatedStorage.__ServerBrowser:InvokeServer("teleport", InputJobId)
+    else
+        Notify("Error", "Please enter a valid JobId!", 3)
+    end
+end)
+TabServer:AddButton("Copy Current JobId", function()
+    if setclipboard then
+        setclipboard(tostring(game.JobId))
+        Notify("Copied", "JobId copied to clipboard!", 3)
+    end
+end)
+TabServer:AddButton("Rejoin Current Server", function()
+    TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
+end)
+TabServer:AddButton("Hop Low Player Server", function()
+    Notify("Server Hop", "Searching for low player server...", 4)
+    HopLowServer()
+end)
+
+-- ============================================================================
+-- TAB 7: TELEPORT & ISLANDS
+-- ============================================================================
+local TabTeleport = CreateTab("Teleport")
+TabTeleport:AddSection("Sea Travel")
+TabTeleport:AddButton("Travel to Sea 1 (Old World)", function() RemoteCommF("TravelMain") end)
+TabTeleport:AddButton("Travel to Sea 2 (New World)", function() RemoteCommF("TravelDressrosa") end)
+TabTeleport:AddButton("Travel to Sea 3 (Third Sea)", function() RemoteCommF("TravelZou") end)
+
+TabTeleport:AddSection("Islands (Current Sea)")
+local Islands = {}
+if World1 then
+    Islands = {
+        {"Starter Pirate Island", CFrame.new(1071.2, 16.3, 1426.8)},
+        {"Starter Marine Island", CFrame.new(-2573.3, 6.8, 2046.9)},
+        {"Jungle", CFrame.new(-1612.7, 36.8, 149.1)},
+        {"Pirate Village", CFrame.new(-1181.3, 4.7, 3803.5)},
+        {"Desert", CFrame.new(944.1, 20.9, 4373.3)},
+        {"Frozen Village", CFrame.new(1347.8, 104.6, -1319.7)},
+        {"Marine Fortress", CFrame.new(-4914.8, 50.9, 4281.0)},
+        {"Skylands (Lower)", CFrame.new(-4869.1, 733.4, -2667.0)},
+        {"Skylands (Upper)", CFrame.new(-7894.6, 5547.1, -380.2)},
+        {"Prison", CFrame.new(4875.3, 5.6, 734.8)},
+        {"Colosseum", CFrame.new(-1427.6, 7.2, -2792.7)},
+        {"Magma Village", CFrame.new(-5247.7, 12.8, 8504.9)},
+        {"Underwater City", CFrame.new(61163.8, 11.6, 1819.7)},
+        {"Fountain City", CFrame.new(5127.1, 59.5, 4105.4)},
+    }
+elseif World2 then
+    Islands = {
+        {"Kingdom of Rose", CFrame.new(-388.4, 73.0, 256.8)},
+        {"Cafe", CFrame.new(-380.4, 77.2, 255.8)},
+        {"Mansion (Swan)", CFrame.new(-390.0, 332.0, 673.0)},
+        {"Green Zone", CFrame.new(-2448.5, 73.0, -3210.6)},
+        {"Graveyard", CFrame.new(-5411.4, 48.8, -721.8)},
+        {"Snow Mountain", CFrame.new(753.1, 408.2, -5274.6)},
+        {"Hot and Cold", CFrame.new(-5924.8, 15.9, -4996.4)},
+        {"Cursed Ship", CFrame.new(923.2, 125.0, 32852.8)},
+        {"Ice Castle", CFrame.new(6148.4, 294.3, -6741.1)},
+        {"Forgotten Island", CFrame.new(-3032.7, 317.8, -10075.3)},
+    }
+elseif World3 then
+    Islands = {
+        {"Port Town", CFrame.new(-290.7, 6.7, 5343.5)},
+        {"Hydra Island", CFrame.new(5228.8, 604.2, 345.0)},
+        {"Great Tree", CFrame.new(2681.2, 1682.8, -7190.9)},
+        {"Castle on the Sea", CFrame.new(-5075.5, 314.5, -3150.0)},
+        {"Floating Turtle", CFrame.new(-13274.5, 531.8, -7579.2)},
+        {"Mansion (Turtle)", CFrame.new(-12553.8, 332.4, -7621.9)},
+        {"Haunted Castle", CFrame.new(-9515.3, 164.0, 5786.0)},
+        {"Peanut Island", CFrame.new(-2062.7, 50.4, -10232.5)},
+        {"Ice Cream Island", CFrame.new(-902.5, 79.9, -10988.8)},
+        {"Cake Island", CFrame.new(-1884.7, 19.3, -11666.8)},
+        {"Chocolate Island", CFrame.new(87.9, 24.7, -12330.2)},
+        {"Candy Cane Island", CFrame.new(-1014.4, 149.1, -14555.9)},
+        {"Tiki Outpost", CFrame.new(-16224.0, 9.0, 439.0)},
+    }
+end
+
+for _, isl in ipairs(Islands) do
+    TabTeleport:AddButton(isl[1], function()
+        TweenTo(isl[2], 320)
+    end)
+end
+
+-- ============================================================================
+-- TAB 8: SHOP & FIGHTING STYLES
+-- ============================================================================
+local TabShop = CreateTab("Shop & Styles")
+TabShop:AddSection("Codes & Utility")
+TabShop:AddButton("Redeem All x2 EXP Codes", function()
+    local codes = {
+        "SUB2GAMERROBOT_EXP1", "StrawHatMaine", "Sub2OfficialNoobie", "THEGREATACE",
+        "SUB2NOOBMASTER123", "Sub2Daigrock", "Axiore", "TantaiGaming", "Bluxxy",
+        "3BVISITS", "UPD16", "Sub2Fer999", "Enyu_is_Pro", "JCWK", "StarcodeHEO",
+        "MagicBUS", "KittGaming", "Sub2CaptainMaui", "CODESLIDE", "EXP_5B"
+    }
+    for _, c in ipairs(codes) do
+        pcall(function() ReplicatedStorage.Remotes.Redeem:InvokeServer(c) end)
+    end
+    Notify("Redeem Code", "All codes redeemed!", 3)
+end)
+
+TabShop:AddSection("Abilities & Race")
+TabShop:AddButton("Buy Skyjump (Geppo) [$10,000]", function() RemoteCommF("BuyHaki", "Geppo") end)
+TabShop:AddButton("Buy Buso Haki [$25,000]", function() RemoteCommF("BuyHaki", "Buso") end)
+TabShop:AddButton("Buy Observation Haki [$750,000]", function() RemoteCommF("KenTalk", "Buy") end)
+TabShop:AddButton("Buy Soru [$100,000]", function() RemoteCommF("BuyHaki", "Soru") end)
+TabShop:AddButton("Reroll Race", function() RemoteCommF("BlackbeardReward", "Reroll", "2") end)
+TabShop:AddButton("Reset Stats", function()
+    RemoteCommF("BlackbeardReward", "Refund", "1")
+    RemoteCommF("BlackbeardReward", "Refund", "2")
+end)
+
+TabShop:AddSection("Fighting Styles")
+local FightingStyles = {
+    {"Black Leg", "BuyBlackLeg"},
+    {"Electro", "BuyElectro"},
+    {"Fishman Karate", "BuyFishmanKarate"},
+    {"Dragon Claw", "DragonClaw"},
+    {"Superhuman", "BuySuperhuman"},
+    {"Death Step", "BuyDeathStep"},
+    {"Sharkman Karate", "BuySharkmanKarate"},
+    {"Electric Claw", "BuyElectricClaw"},
+    {"Dragon Talon", "BuyDragonTalon"},
+    {"Godhuman", "BuyGodhuman"},
+    {"Sanguine Art", "BuySanguineArt"},
+}
+for _, style in ipairs(FightingStyles) do
+    TabShop:AddButton("Buy " .. style[1], function()
+        if style[2] == "DragonClaw" then
+            RemoteCommF("BlackbeardReward", "DragonClaw", "1")
+            RemoteCommF("BlackbeardReward", "DragonClaw", "2")
+        else
+            RemoteCommF(style[2])
+        end
+        Notify("Fighting Shop", "Purchased " .. style[1], 2.5)
+    end)
+end
+
+-- ============================================================================
+-- TAB 9: ESP & VISUAL
+-- ============================================================================
+local TabESP = CreateTab("ESP & Visual")
+TabESP:AddSection("ESP Targets")
+TabESP:AddToggle("Player ESP (Name + HP)", "ESPPlayer", false)
+TabESP:AddToggle("Chest ESP", "ESPChest", false)
+TabESP:AddToggle("Devil Fruit ESP", "ESPFruit", false)
+TabESP:AddToggle("Flower ESP (Race V2)", "ESPFlower", false)
+
+TabESP:AddSection("Visual & FPS")
+TabESP:AddToggle("Fullbright", "Fullbright", false, function(v)
+    if v then
+        Lighting.Brightness = 2
+        Lighting.ClockTime = 14
+        Lighting.FogEnd = 100000
+        Lighting.GlobalShadows = false
+    else
+        Lighting.GlobalShadows = true
+    end
+end)
+TabESP:AddButton("FPS Boost (Remove Textures)", function()
+    for _, v in ipairs(workspace:GetDescendants()) do
+        if v:IsA("BasePart") then
+            v.Material = Enum.Material.SmoothPlastic
+            v.Reflectance = 0
+        elseif v:IsA("Decal") or v:IsA("Texture") then
+            v:Destroy()
+        end
+    end
+    Notify("FPS Boost", "Graphics optimized!", 3)
+end)
+
+task.spawn(function()
+    while task.wait(0.5) do
+        pcall(UpdateESP)
+    end
+end)
+
+-- ============================================================================
+-- TAB 10: LOCAL PLAYER & CONFIG
+-- ============================================================================
+local TabLocal = CreateTab("Local Player")
+TabLocal:AddSection("Player & Movement")
+TabLocal:AddDropdown("Auto Join Team", "JoinTeam", {"Pirates", "Marines"}, "Pirates", function(team)
+    JoinTeam(team)
+end)
+TabLocal:AddDropdown("WalkSpeed", "CustomWalkSpeed", {16, 35, 60, 100, 150}, 16)
+TabLocal:AddToggle("Enable Custom WalkSpeed", "EnableWalkSpeed", false)
+TabLocal:AddToggle("Infinite Jump", "InfJump", false)
+TabLocal:AddToggle("Walk on Water", "WalkWater", false)
+TabLocal:AddToggle("Auto Stabilize & Anti-Slip (Blox Fruits)", "AutoStabilize", true, function()
+    task.spawn(function()
+        while Settings.AutoStabilize do
+            task.wait(0.25)
+            pcall(function()
+                local char, hrp, hum = GetValidChar()
+                if not char or not hrp or not hum then return end
+                if hum.PlatformStand and not (Settings.AutoFarmLevel or Settings.AutoFarmNear or Settings.AutoFarmBoss or Settings.AutoRaid or Settings.AutoCakePrince or Settings.AutoFarmBones) then
+                    hum.PlatformStand = false
+                end
+                if not (Settings.AutoFarmLevel or Settings.AutoFarmNear or Settings.AutoFarmBoss or Settings.AutoRaid or Settings.AutoCakePrince or Settings.AutoFarmBones or Settings.AutoAimbot) then
+                    for _, part in ipairs(char:GetDescendants()) do
+                        if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+                            part.AssemblyLinearVelocity = Vector3.new(
+                                math.clamp(part.AssemblyLinearVelocity.X, -220, 220),
+                                math.clamp(part.AssemblyLinearVelocity.Y, -220, 220),
+                                math.clamp(part.AssemblyLinearVelocity.Z, -220, 220)
+                            )
+                        end
+                    end
+                end
+            end)
+        end
+    end)
+end)
+TabLocal:AddToggle("Noclip", "ManualNoclip", false, function(v)
+    getgenv().noclip = v
+end)
+
+TabLocal:AddSection("System, Config & Utilities")
+TabLocal:AddToggle("Anti-AFK", "AntiAFK", true)
+TabLocal:AddToggle("Auto Observation Haki (Ken)", "AutoKen", false, function()
+    task.spawn(function()
+        while Settings.AutoKen do
+            task.wait(1)
+            pcall(function()
+                if not LocalPlayer:GetAttribute("KenActive") then
+                    ReplicatedStorage.Remotes.CommE:FireServer("Ken", true)
+                end
+            end)
+        end
+    end)
+end)
+TabLocal:AddButton("Reset Saved Config", function()
+    ResetSettings()
+    Notify("Config", "Cleared saved settings!", 3)
+end)
+TabLocal:AddButton("Stop Tween", function()
+    StopTween()
+    Notify("Tween Control", "Tween stopped!", 2)
+end)
+TabLocal:AddButton("Fix Mobile/PC UI Buttons", function()
+    pcall(function()
+        require(ReplicatedStorage.Modules.LastInput).IsMobile = function() return true end
+    end)
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        LocalPlayer.Character.Humanoid.Health = 0
+    end
+end)
+
+LocalPlayer.Idled:Connect(function()
+    if Settings.AntiAFK then
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new())
+    end
+end)
+
+UserInputService.JumpRequest:Connect(function()
+    if Settings.InfJump and LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+        LocalPlayer.Character:FindFirstChildOfClass("Humanoid"):ChangeState(Enum.HumanoidStateType.Jumping)
+    end
+end)
+
+RunService.Heartbeat:Connect(function()
+    pcall(function()
+        local char = LocalPlayer.Character
+        if not char then return end
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum and Settings.EnableWalkSpeed then
+            hum.WalkSpeed = Settings.CustomWalkSpeed or 16
+        end
+        local water = workspace.Map:FindFirstChild("WaterBase-Plane")
+        if water then
+            water.Size = Settings.WalkWater and Vector3.new(1000, 112, 1000) or Vector3.new(1000, 80, 1000)
+        end
+    end)
+end)
+
+Notify("Blox Fruit VIP v7", "All v7 Blox Fruits accuracy & anti-kick modules loaded!", 4)
