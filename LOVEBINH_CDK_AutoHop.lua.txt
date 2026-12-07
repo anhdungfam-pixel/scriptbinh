@@ -1,0 +1,4433 @@
+-- FlowAuth LRM compatibility variables
+-- FlowAuth console: normal
+LRM_IsUserPremium = false
+LRM_KeyTier = "keyless"
+LRM_ScriptName = "LOVEBINH"
+LRM_TotalExecutions = 0
+LRM_SecondsLeft = math.huge
+LRM_UserNote = "\078\111\116\032\115\112\101\099\105\102\105\101\100"
+LRM_ScriptVersion = "\048\046\048\046\048\046\049"
+LRM_ExecutionTrace = "\102\097\049\095\055\097\066\110\119\115\113\050\075\050\100\103\088\119\071\051\115\081\112\106\067\083\068\078"
+do local _ = { 3986712514, 3400936295, 1616839095, 2970247945, 8397, 1682329625 } end
+-- FlowAuth target internal
+-- FlowAuth payload
+--@flowauth:fa1_7aBnwsq2K2dgXwG3sQpjCSDN
+-- LOVEBINH
+
+repeat task.wait() until game:IsLoaded() and game:GetService("Players").LocalPlayer
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
+local TeleportService = game:GetService("TeleportService")
+local Lighting = game:GetService("Lighting")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local VirtualUser = game:GetService("VirtualUser")
+local CollectionService = game:GetService("CollectionService")
+
+local plr = Players.LocalPlayer
+local LocalPlayer = plr
+local replicated = ReplicatedStorage
+
+repeat task.wait() until plr:FindFirstChild("PlayerGui")
+
+-- ===== Safe Environment Polyfills & Config Sync =====
+local isfolder = isfolder or function() return false end
+local makefolder = makefolder or function() end
+local isfile = isfile or function() return false end
+local readfile = readfile or function() return "" end
+local writefile = writefile or function() end
+local setfpscap = setfpscap or function() end
+local firesignal = firesignal or function() end
+local getconnections = getconnections or function() return {} end
+local gethui = gethui or function()
+    local ok, res = pcall(function() return game:GetService("CoreGui") end)
+    if ok and res then return res end
+    return plr:FindFirstChild("PlayerGui")
+end
+
+local env = (type(getgenv) == "function" and getgenv()) or _G
+env.ScriptName = "LOVEBINH"
+
+local DefaultConfig = {
+    Team = "Pirates",
+    FastTween = true,
+    AutoHop = false,
+    HopWhenIdle = false,
+    FpsBoost = true,
+    FpsCap = 60,
+    RemoveSFX = true,
+    BlockAcc = true,
+    BlackScreen = false,
+    DisableIslandLOD = false,
+    ["Buy Haki"] = {
+        Skyjump = true,
+        Buso = true,
+        Soru = true,
+        Observation = true,
+    },
+    CursedDualKatana = true,
+    SoulGuitar = true,
+    FarmBoneForx2EXP = false,
+    ["Auto Hop API"] = {
+        RipIndra = true,
+        DoughKing = true,
+        FullMoon = true,
+        Darkbeard = true,
+        SoulReaper = true,
+        CakePrince = true,
+        PirateRaid = true,
+    },
+    WebhookEnabled = false,
+    WebhookUrl = "",
+    WebhookIntervalMinutes = 5,
+}
+
+local ExtConfig = (type(Config) == "table" and Config) or (type(env.Config) == "table" and env.Config) or (type(_G.Config) == "table" and _G.Config) or nil
+local MergedConfig = {}
+for k, val in pairs(DefaultConfig) do
+    if type(val) == "table" then
+        local sub = {}
+        for sk, sv in pairs(val) do sub[sk] = sv end
+        MergedConfig[k] = sub
+    else
+        MergedConfig[k] = val
+    end
+end
+if type(ExtConfig) == "table" then
+    for k, val in pairs(ExtConfig) do
+        if val ~= nil then
+            if type(DefaultConfig[k]) == "table" and type(val) == "table" then
+                for sk, sv in pairs(val) do
+                    if sv ~= nil then MergedConfig[k][sk] = sv end
+                end
+            else
+                MergedConfig[k] = val
+            end
+        end
+    end
+end
+Config = MergedConfig
+env.Config = Config
+_G.Config = Config
+
+-- Death effect guard
+pcall(function()
+    if type(hookfunction) == "function" then
+        local effects = ReplicatedStorage:FindFirstChild("EffectContainer")
+        local deathModule = effects and effects:FindFirstChild("Death")
+        if deathModule and not env.__LOVEBINH_DeathGuard then
+            local handler = require(deathModule)
+            if type(handler) == "function" then
+                local orig
+                orig = hookfunction(handler, function(payload, ...)
+                    local character = type(payload) == "table" and payload.Character
+                    if typeof(character) ~= "Instance" or not character:IsA("Model")
+                        or not character:FindFirstChild("Humanoid")
+                        or not character:FindFirstChild("HumanoidRootPart")
+                        or not character:FindFirstChild("Head") then
+                        return
+                    end
+                    return orig(payload, ...)
+                end)
+                env.__LOVEBINH_DeathGuard = true
+            end
+        end
+    end
+end)
+
+-- SFX volume mute option when enabled
+if Config.RemoveSFX == true then
+    if env.__LOVEBINH_SfxConn then
+        pcall(function() env.__LOVEBINH_SfxConn:Disconnect() end)
+    end
+    local function muteSound(inst)
+        if Config and Config.RemoveSFX and inst and inst:IsA("Sound") then
+            task.defer(function()
+                if Config and Config.RemoveSFX and inst and inst.Parent then
+                    inst.Volume = 0
+                end
+            end)
+        end
+    end
+    env.__LOVEBINH_SfxConn = workspace.DescendantAdded:Connect(muteSound)
+    for _, desc in ipairs(workspace:GetDescendants()) do
+        muteSound(desc)
+    end
+end
+
+-- Shared helper globals
+Sec = Sec or 1
+World1 = World1 or (game.PlaceId == 2753915549)
+World2 = World2 or (game.PlaceId == 4442272183)
+World3 = World3 or (game.PlaceId == 7449423635)
+Core = Core or { Island = {} }
+MaterialList = MaterialList or {}
+BossList = BossList or {}
+PlrList = PlrList or {}
+NPCList = NPCList or {}
+Past = Past or { "Part", "MeshPart", "WedgePart", "CornerWedgePart", "TrussPart" }
+SetSpeedBoat = SetSpeedBoat or 300
+pSats = pSats or 10
+
+local function isnil(x) return x == nil end
+GetWP = GetWP or function(name)
+    local char = plr.Character
+    local bp = plr:FindFirstChild("Backpack")
+    return (char and char:FindFirstChild(name)) or (bp and bp:FindFirstChild(name))
+end
+GetBP = GetBP or function(name)
+    local bp = plr:FindFirstChild("Backpack")
+    return (bp and bp:FindFirstChild(name)) or (plr.Character and plr.Character:FindFirstChild(name))
+end
+Getmoon = Getmoon or function()
+    local sky = Lighting:FindFirstChildOfClass("Sky") or Lighting:FindFirstChild("Sky")
+    return sky and sky.MoonTextureId or ""
+end
+Check_Eye = Check_Eye or function()
+    return 0, false
+end
+getFruitStock = getFruitStock or function()
+    return "Stock info unavailable"
+end
+tween = tween or function(cf)
+    local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+    if hrp and typeof(cf) == "CFrame" then hrp.CFrame = cf end
+end
+_tp = _tp or tween
+Pirates = Pirates or function()
+    pcall(function() ReplicatedStorage.Remotes.CommF_:InvokeServer("SetTeam", "Pirates") end)
+end
+Marines = Marines or function()
+    pcall(function() ReplicatedStorage.Remotes.CommF_:InvokeServer("SetTeam", "Marines") end)
+end
+LowCpu = LowCpu or function()
+    pcall(function()
+        settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+        Lighting.GlobalShadows = false
+    end)
+end
+
+-- ===== LOVEBINH Main UI & Liquid Glass Toggle =====
+local v, tbl
+
+do
+    local function lbGuiParents()
+        local list = {}
+        pcall(function()
+            if type(gethui) == "function" then
+                local h = gethui()
+                if h then table.insert(list, h) end
+            end
+        end)
+        pcall(function() table.insert(list, game:GetService("CoreGui")) end)
+        pcall(function()
+            local lp = Players.LocalPlayer
+            if lp then table.insert(list, lp:WaitForChild("PlayerGui", 5)) end
+        end)
+        return list
+    end
+
+    local function lbParentGui(gui)
+        for _, parent in ipairs(lbGuiParents()) do
+            local ok = pcall(function() gui.Parent = parent end)
+            if ok and gui.Parent then return end
+        end
+    end
+
+    local function lbSnapshotGuis()
+        local set = {}
+        for _, parent in ipairs(lbGuiParents()) do
+            pcall(function()
+                for _, child in ipairs(parent:GetChildren()) do set[child] = true end
+            end)
+        end
+        return set
+    end
+
+    local function lbAttachGlassToggle(win, before)
+        for _, parent in ipairs(lbGuiParents()) do
+            pcall(function()
+                local old = parent:FindFirstChild("LOVEBINH_GlassToggle")
+                if old then old:Destroy() end
+            end)
+        end
+
+        local targets, titled = {}, {}
+        for _, parent in ipairs(lbGuiParents()) do
+            pcall(function()
+                for _, child in ipairs(parent:GetChildren()) do
+                    if not before[child] and child:IsA("ScreenGui") then
+                        table.insert(targets, child)
+                        for _, d in ipairs(child:GetDescendants()) do
+                            if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Text == "LOVEBINH" then
+                                table.insert(titled, child)
+                                break
+                            end
+                        end
+                    end
+                end
+            end)
+        end
+        if #titled > 0 then targets = titled end
+
+        local function setHubVisible(on)
+            local used = false
+            for _, g in ipairs(targets) do
+                if g and g.Parent then
+                    pcall(function() g.Enabled = on end)
+                    used = true
+                end
+            end
+            if used then return end
+            pcall(function()
+                local vim = game:GetService("VirtualInputManager")
+                vim:SendKeyEvent(true, Enum.KeyCode.LeftControl, false, game)
+                task.wait()
+                vim:SendKeyEvent(false, Enum.KeyCode.LeftControl, false, game)
+            end)
+        end
+
+        local GlassSpritesheet = {
+            Id = "rbxassetid://77297718671545",
+            MirroredId = "rbxassetid://92258969882244",
+            Size = Vector2.new(102, 128),
+            Total = 80,
+            Cols = 10,
+        }
+
+        local function GetGlassFrame(T)
+            T = math.clamp(T, 0, 1)
+            local S = GlassSpritesheet
+            local Frame
+            if T <= 0.4 then
+                Frame = math.floor((T / 0.4) * (S.Total - 1))
+            elseif T < 0.6 then
+                Frame = S.Total - 1
+            else
+                Frame = math.floor(((T - 0.6) / 0.4) * (S.Total - 1))
+            end
+            Frame = math.clamp(Frame, 0, S.Total - 1)
+            local Mirrored = T >= 0.6
+            if Mirrored then Frame = (S.Total - 1) - Frame end
+            local Id = Mirrored and S.MirroredId or S.Id
+            return Id, S.Size, Vector2.new(
+                (Frame % S.Cols) * S.Size.X,
+                math.floor(Frame / S.Cols) * S.Size.Y
+            )
+        end
+
+        local COLOR_ON = Color3.fromRGB(0, 190, 100)
+        local COLOR_OFF = Color3.fromRGB(210, 60, 70)
+        local COLOR_KNOB = Color3.fromRGB(255, 255, 255)
+
+        local gui = Instance.new("ScreenGui")
+        gui.Name = "LOVEBINH_GlassToggle"
+        gui.ResetOnSpawn = false
+        gui.IgnoreGuiInset = true
+        gui.DisplayOrder = 999
+        lbParentGui(gui)
+
+        local main = Instance.new("Frame")
+        main.Size = UDim2.new(0, 100, 0, 100)
+        main.Position = UDim2.new(0.5, -50, 0, -22)
+        main.BackgroundTransparency = 1
+        main.Parent = gui
+
+        local TRACK_W = 56
+        local TRACK_H = 28
+        local track = Instance.new("Frame")
+        track.Size = UDim2.new(0, TRACK_W, 0, TRACK_H)
+        track.Position = UDim2.new(0.5, -TRACK_W / 2, 0.5, -TRACK_H / 2)
+        track.BackgroundColor3 = COLOR_OFF
+        track.BackgroundTransparency = 0
+        track.BorderSizePixel = 0
+        track.Parent = main
+        Instance.new("UICorner", track).CornerRadius = UDim.new(1, 0)
+
+        local ring2 = Instance.new("UIStroke", track)
+        ring2.Color = Color3.fromRGB(255, 255, 255)
+        ring2.Transparency = 0.9
+        ring2.Thickness = 1
+
+        local KNOB_W = 28
+        local KNOB_H = 28
+        local STRETCH_W = 40
+
+        local knob = Instance.new("Frame")
+        knob.Size = UDim2.new(0, KNOB_W, 0, KNOB_H)
+        knob.Position = UDim2.new(0, 0, 0.5, 0)
+        knob.AnchorPoint = Vector2.new(0, 0.5)
+        knob.BackgroundColor3 = COLOR_KNOB
+        knob.BackgroundTransparency = 0
+        knob.BorderSizePixel = 0
+        knob.ClipsDescendants = true
+        knob.Parent = track
+        Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
+
+        local knobGlass = Instance.new("ImageLabel")
+        knobGlass.Size = UDim2.new(1, 0, 1, 0)
+        knobGlass.BackgroundTransparency = 1
+        knobGlass.ImageTransparency = 1
+        knobGlass.Parent = knob
+        Instance.new("UICorner", knobGlass).CornerRadius = UDim.new(1, 0)
+
+        local hitbox = Instance.new("TextButton")
+        hitbox.Size = UDim2.new(1, 20, 1, 20)
+        hitbox.Position = UDim2.new(0, -10, 0.5, -10)
+        hitbox.BackgroundTransparency = 1
+        hitbox.Text = ""
+        hitbox.Parent = track
+
+        local currentT = 0
+        local isToggled = false
+
+        local function UpdateKnobPosition()
+            local startX = 0
+            local endX = TRACK_W - KNOB_W
+            local xPos = startX + (endX - startX) * currentT
+            knob.Position = UDim2.new(0, xPos, 0.5, 0)
+        end
+
+        local function ApplyT(T)
+            currentT = math.clamp(T, 0, 1)
+            local id, size, offset = GetGlassFrame(currentT)
+            knobGlass.Image = id
+            knobGlass.ImageRectSize = size
+            knobGlass.ImageRectOffset = offset
+            UpdateKnobPosition()
+        end
+
+        isToggled = true
+        track.BackgroundColor3 = COLOR_ON
+        ApplyT(1)
+
+        local dragging = false
+        local dragStartX = 0
+        local dragStartT = 0
+        local hasDragged = false
+
+        hitbox.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                dragging = true
+                hasDragged = false
+                dragStartX = input.Position.X
+                dragStartT = currentT
+
+                TweenService:Create(knob, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                    Size = UDim2.new(0, STRETCH_W, 0, KNOB_H),
+                }):Play()
+                TweenService:Create(knob, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
+                    BackgroundTransparency = 1,
+                }):Play()
+                TweenService:Create(knobGlass, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
+                    ImageTransparency = 0,
+                }):Play()
+            end
+        end)
+
+        UserInputService.InputChanged:Connect(function(input)
+            if not dragging then return end
+            if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
+            local deltaX = input.Position.X - dragStartX
+            if math.abs(deltaX) > 3 then
+                hasDragged = true
+            end
+            if hasDragged then
+                local deltaT = deltaX / (TRACK_W - KNOB_W)
+                ApplyT(dragStartT + deltaT)
+            end
+        end)
+
+        UserInputService.InputEnded:Connect(function(input)
+            if not dragging then return end
+            if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+            dragging = false
+
+            TweenService:Create(knob, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                Size = UDim2.new(0, KNOB_W, 0, KNOB_H),
+            }):Play()
+            TweenService:Create(knob, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
+                BackgroundTransparency = 0,
+            }):Play()
+            TweenService:Create(knobGlass, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
+                ImageTransparency = 1,
+            }):Play()
+
+            local goalT = hasDragged and (currentT > 0.5 and 1 or 0) or (not isToggled and 1 or 0)
+            isToggled = goalT == 1
+
+            local goalTrackColor = isToggled and COLOR_ON or COLOR_OFF
+            TweenService:Create(track, TweenInfo.new(0.2), { BackgroundColor3 = goalTrackColor }):Play()
+            task.spawn(setHubVisible, isToggled)
+
+            task.spawn(function()
+                local cur = currentT
+                while math.abs(cur - goalT) > 0.005 do
+                    cur = cur + (goalT - cur) * 0.3
+                    ApplyT(cur)
+                    task.wait()
+                end
+                ApplyT(goalT)
+            end)
+        end)
+    end
+
+    pcall(function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/scriptpastebin/Blox-Fruits/refs/heads/main/core.luau"))()
+    end)
+
+    local __lbBefore = lbSnapshotGuis()
+    local lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/ghimireaniket31-max/Scripts/refs/heads/main/Library/raw%20(9).txt"))()
+
+    local LOGO = "rbxassetid://87008228366461"
+
+    v = lib:CreateWindow({
+        Title = "LOVEBINH",
+        Subtitle = "Blox Fruits Script",
+        Icon = LOGO,
+        Keybind = Enum.KeyCode.LeftControl,
+        ConfigurationSaving = { FolderName = "LOVEBINH" },
+    })
+
+    pcall(function() v:SetToggleButton(false) end)
+    pcall(lbAttachGlassToggle, v, __lbBefore)
+
+    -- Compatibility layer for AddSection & Add* controls
+    do
+        local function clean(o)
+            local n = {}
+            for key, val in pairs(o or {}) do
+                n[key] = val
+            end
+            if n.Description == "" then n.Description = nil end
+            if n.Desc == "" then n.Desc = nil end
+            return n
+        end
+
+        local function fixIcon(icon)
+            if type(icon) == "string" and icon:match("^%a[%a%-]*$") then
+                return icon:lower()
+            end
+            return icon
+        end
+
+        local function withSetDesc(obj)
+            if type(obj) == "table" and obj.SetDesc == nil then
+                obj.SetDesc = function() end
+            end
+            return obj
+        end
+
+        local function wrapTab(tab, name)
+            local group
+            local api = { Raw = tab }
+
+            local function target()
+                if not group then
+                    group = tab:Groupbox({ Name = name })
+                end
+                return group
+            end
+
+            function api:AddSection(title)
+                if type(title) == "table" then
+                    title = title.Name or title.Title
+                end
+                group = tab:Groupbox({ Name = tostring(title or name) })
+                return group
+            end
+
+            local function add(method, fix)
+                api["Add" .. method] = function(self, o)
+                    o = clean(o)
+                    if fix then fix(o) end
+                    local g = target()
+                    return withSetDesc(g[method](g, o))
+                end
+            end
+
+            add("Toggle")
+            add("Button")
+            add("Slider")
+            add("Dropdown", function(o)
+                if o.MultiSelect ~= nil then o.Multi = o.MultiSelect end
+            end)
+
+            api.AddTextBox = function(self, o)
+                o = clean(o)
+                local g = target()
+                return withSetDesc(g:Input(o))
+            end
+
+            api.AddParagraph = function(self, a, b)
+                local o
+                if type(a) == "table" then
+                    o = clean(a)
+                else
+                    o = { Name = a, Content = b }
+                end
+                local g = target()
+                local para = g:Paragraph(o)
+                if type(para) == "table" then
+                    para.SetDesc = function(_, text)
+                        para:Set(text)
+                    end
+                end
+                return para
+            end
+
+            return api
+        end
+
+        function v:MakeTab(o)
+            o = o or {}
+            local title = tostring(o.Title or o.Name or "Tab"):gsub("^Tab ", "")
+            return wrapTab(self:Tab({ Name = title, Icon = fixIcon(o.Icon) }), title)
+        end
+    end
+
+    tbl = {}
+    tbl.UpdateLog = v:MakeTab({ Title = "Tab Update Log", Icon = "scroll-text" })
+    tbl.Info = v:MakeTab({ Title = "Tab Info And Status", Icon = "Info" })
+    tbl.Main = v:MakeTab({ Title = "Tab Farming", Icon = "rbxassetid://7733960981" })
+    tbl.SecretQuest = v:MakeTab({ Title = "Tab Secret Quest", Icon = "scroll" })
+    tbl.Settings = v:MakeTab({ Title = "Tab Setting", Icon = "rbxassetid://7734053495" })
+    tbl.Fish = v:MakeTab({ Title = "Tab Fishing", Icon = "rbxassetid://127664059821666" })
+    tbl.Quests = v:MakeTab({ Title = "Tab Quest And Item", Icon = "rbxassetid://13075622619" })
+    tbl.SeaEvent = v:MakeTab({ Title = "Tab Sea Event", Icon = "waves" })
+    tbl.Race = v:MakeTab({ Title = "Tab Mirage And Race", Icon = "rbxassetid://11162889532" })
+    tbl.Prehistoric = v:MakeTab({ Title = "Tab Volcano Event", Icon = "tent" })
+    tbl.Esp = v:MakeTab({ Title = "Tab Stats And Esp", Icon = "rbxassetid://7040410130" })
+    tbl.Raids = v:MakeTab({ Title = "Tab Fruit And Raid", Icon = "rbxassetid://11155986081" })
+    tbl.Combat = v:MakeTab({ Title = "Tab Local Player", Icon = "rbxassetid://13075651575" })
+    tbl.Travel = v:MakeTab({ Title = "Tab Teleport", Icon = "locate" })
+    tbl.Shop = v:MakeTab({ Title = "Tab Shopping", Icon = "rbxassetid://6031265976" })
+    tbl.Misc = v:MakeTab({ Title = "Tab Miscellaneous", Icon = "rbxassetid://10709783577" })
+
+    -- ===== Info Tab Status =====
+    tbl.Info:AddSection("Status Server")
+    local v2 = tbl.Info:AddParagraph("Time Zone", "")
+    local v3 = tbl.Info:AddParagraph("Game Time", "")
+
+    local function UpdateOS()
+        local v4 = os.date("*t")
+        local n = v4.hour % 24
+        local str = n < 12 and "AM" or "PM"
+        local str2 = string.format("%02i:%02i:%02i %s", (n - 1) % 12 + 1, v4.min, v4.sec, str)
+        local str3 = string.format("%02d/%02d/%04d", v4.day, v4.month, v4.year)
+        local LocalizationService = game:GetService("LocalizationService")
+        local countryRegionCode
+
+        if env.countryRegionCode then
+            countryRegionCode = env.countryRegionCode
+        else
+            local ok, countryRegionCode2 = pcall(function()
+                return LocalizationService:GetCountryRegionForPlayerAsync(plr)
+            end)
+            countryRegionCode = ok and countryRegionCode2 or "Unknown"
+            env.countryRegionCode = countryRegionCode
+        end
+
+        v2:SetDesc(str3 .. " - " .. str2 .. " [ " .. countryRegionCode .. " ]")
+    end
+
+    task.spawn(function()
+        while task.wait(1) do
+            pcall(UpdateOS)
+        end
+    end)
+
+    local function UpdateGameTime()
+        local n = math.floor(workspace.DistributedGameTime + 0.5)
+        local n2 = math.floor(n / 3600) % 24
+        local n3 = math.floor(n / 60) % 60
+        local n4 = math.floor(n / 1) % 60
+        v3:SetDesc(n2 .. " Hour (h) " .. n3 .. " Minute (m) " .. n4 .. " Second (s)")
+    end
+
+    task.spawn(function()
+        while task.wait(1) do
+            pcall(UpdateGameTime)
+        end
+    end)
+
+    local pMirage = tbl.Info:AddParagraph("Mirage Island", "Status: ")
+    task.spawn(function()
+        local last = ""
+        while task.wait(1) do
+            pcall(function()
+                local loc = workspace:FindFirstChild("_WorldOrigin") and workspace._WorldOrigin:FindFirstChild("Locations")
+                local status = (loc and loc:FindFirstChild("Mirage Island")) and "✅" or "❌"
+                if status ~= last then
+                    pMirage:SetDesc("Status: " .. status)
+                    last = status
+                end
+            end)
+        end
+    end)
+
+    local pKitsune = tbl.Info:AddParagraph("Kitsune Island", "Status: ")
+    task.spawn(function()
+        local last = ""
+        while task.wait(1) do
+            pcall(function()
+                local map = workspace:FindFirstChild("Map")
+                local status = (map and map:FindFirstChild("KitsuneIsland")) and "✅" or "❌"
+                if status ~= last then
+                    pKitsune:SetDesc("Status: " .. status)
+                    last = status
+                end
+            end)
+        end
+    end)
+
+    local pPrehis = tbl.Info:AddParagraph("Prehistoric Island", "Status: ")
+    task.spawn(function()
+        local last = ""
+        while task.wait(1) do
+            pcall(function()
+                local loc = workspace:FindFirstChild("_WorldOrigin") and workspace._WorldOrigin:FindFirstChild("Locations")
+                local status = (loc and loc:FindFirstChild("Prehistoric Island")) and "✅" or "❌"
+                if status ~= last then
+                    pPrehis:SetDesc("Status: " .. status)
+                    last = status
+                end
+            end)
+        end
+    end)
+
+    local pFrozen = tbl.Info:AddParagraph("Frozen Dimension", "Status: ")
+    task.spawn(function()
+        local last = ""
+        while task.wait(1) do
+            pcall(function()
+                local loc = workspace:FindFirstChild("_WorldOrigin") and workspace._WorldOrigin:FindFirstChild("Locations")
+                local status = (loc and loc:FindFirstChild("Frozen Dimension")) and "✅" or "❌"
+                if status ~= last then
+                    pFrozen:SetDesc("Status: " .. status)
+                    last = status
+                end
+            end)
+        end
+    end)
+
+    local pCakePrince = tbl.Info:AddParagraph("Cake Prince", "")
+    task.spawn(function()
+        while task.wait(1) do
+            local ok, result = pcall(function()
+                return ReplicatedStorage.Remotes.CommF_:InvokeServer("CakePrinceSpawner")
+            end)
+            local desc = "Cake Prince: ✅"
+            if ok and type(result) == "string" and string.len(result) >= 86 then
+                desc = "Killed: " .. string.sub(result, 39, 41)
+            end
+            pCakePrince:SetDesc(desc)
+        end
+    end)
+
+    local pRipIndra = tbl.Info:AddParagraph("Rip Indra", "Status: ")
+    task.spawn(function()
+        local last = ""
+        while task.wait(1) do
+            pcall(function()
+                local enemies = workspace:FindFirstChild("Enemies")
+                local status = (ReplicatedStorage:FindFirstChild("rip_indra True Form") or (enemies and enemies:FindFirstChild("rip_indra"))) and "✅" or "❌"
+                if status ~= last then
+                    pRipIndra:SetDesc("Status: " .. status)
+                    last = status
+                end
+            end)
+        end
+    end)
+
+    local pDoughKing = tbl.Info:AddParagraph("Dough King", "Status: ")
+    task.spawn(function()
+        local last = ""
+        while task.wait(1) do
+            pcall(function()
+                local enemies = workspace:FindFirstChild("Enemies")
+                local status = (ReplicatedStorage:FindFirstChild("Dough King") or (enemies and enemies:FindFirstChild("Dough King"))) and "✅" or "❌"
+                if status ~= last then
+                    pDoughKing:SetDesc("Status: " .. status)
+                    last = status
+                end
+            end)
+        end
+    end)
+
+    local pMoon = tbl.Info:AddParagraph("Full Moon", "")
+    task.spawn(function()
+        while task.wait(1) do
+            pcall(function()
+                local sky = Lighting:FindFirstChild("Sky")
+                local moonTextureId = sky and sky.MoonTextureId or ""
+                local desc = "Moon: 0/5"
+                if moonTextureId == "http://www.roblox.com/asset/?id=9709149431" then
+                    desc = "Moon: 5/5 (Full Moon) ✅"
+                elseif moonTextureId == "http://www.roblox.com/asset/?id=9709149052" then
+                    desc = "Moon: 4/5"
+                elseif moonTextureId == "http://www.roblox.com/asset/?id=9709143733" then
+                    desc = "Moon: 3/5"
+                elseif moonTextureId == "http://www.roblox.com/asset/?id=9709150401" then
+                    desc = "Moon: 2/5"
+                elseif moonTextureId == "http://www.roblox.com/asset/?id=9709149680" then
+                    desc = "Moon: 1/5"
+                end
+                pMoon:SetDesc(desc)
+            end)
+        end
+    end)
+
+    local pLegSword = tbl.Info:AddParagraph("Legendary Sword", "Status: ")
+    task.spawn(function()
+        while task.wait(5) do
+            pcall(function()
+                local found = {}
+                for _, name in ipairs({ "Shizu", "Saishi", "Oroshi" }) do
+                    if GetWP(name) then
+                        table.insert(found, name .. " ✅")
+                    end
+                end
+                pLegSword:SetDesc(#found > 0 and table.concat(found, ", ") or "Not Found")
+            end)
+        end
+    end)
+
+    local Bone_ = tbl.Info:AddParagraph("Bone", "")
+    task.spawn(function()
+        while task.wait(1) do
+            pcall(function()
+                local response = ReplicatedStorage.Remotes.CommF_:InvokeServer("Bones", "Check")
+                Bone_:SetDesc("You Have: " .. tostring(response) .. " Bones")
+            end)
+        end
+    end)
+
+    -- ===== Main / Farming Tab =====
+    tbl.Main:AddDropdown({
+        Name = "Select Weapon",
+        Options = { "Melee", "Sword", "Blox Fruit", "Gun" },
+        Default = "Melee",
+        Callback = function(chooseWP)
+            _G.ChooseWP = chooseWP
+        end,
+    })
+
+    tbl.Main:AddDropdown({
+        Name = "UI Scale",
+        Options = { "Small", "Normal", "Big" },
+        Default = "Normal",
+        Callback = function(arg)
+            pcall(function()
+                v:SetUIScale(({ Small = 0.8, Normal = 1, Big = 1.2 })[arg] or 1)
+            end)
+        end,
+    })
+
+    tbl.Main:AddSection("Farming")
+    tbl.Main:AddToggle({
+        Name = "Auto Farm Level",
+        Default = false,
+        Callback = function(level)
+            _G.Level = level
+            if not level then
+                alreadyTeleported = false
+                teleporting = false
+            end
+        end,
+    })
+    tbl.Main:AddToggle({ Name = "Auto Farm Nearest", Default = false, Callback = function(autoFarmNear) _G.AutoFarmNear = autoFarmNear end })
+    tbl.Main:AddToggle({ Name = "Auto Factory Raid", Default = false, Callback = function(autoFactory) _G.AutoFactory = autoFactory end })
+    tbl.Main:AddToggle({ Name = "Auto Pirate Raid", Default = false, Callback = function(autoRaidCastle) _G.AutoRaidCastle = autoRaidCastle end })
+    tbl.Main:AddToggle({ Name = "Auto Farm Ectoplasm", Default = false, Callback = function(autoEctoplasm) _G.AutoEctoplasm = autoEctoplasm end })
+
+    tbl.Main:AddSection("Chest")
+    tbl.Main:AddToggle({ Name = "Auto Farm Chest", Default = false, Callback = function(autoFarmChest) _G.AutoFarmChest = autoFarmChest end })
+    tbl.Main:AddToggle({
+        Name = "Auto Chest Bypass",
+        Default = false,
+        Callback = function(autoChestBP)
+            _G.AutoChestBP = autoChestBP
+            if autoChestBP then
+                local flag = false
+                local cached = {}
+                local firstScan = true
+
+                local function getRoot()
+                    local char = plr.Character or plr.CharacterAdded:Wait()
+                    return char:WaitForChild("HumanoidRootPart")
+                end
+
+                local function getSortedChests()
+                    if firstScan then
+                        firstScan = false
+                        for _, desc in ipairs(game:GetDescendants()) do
+                            if desc.Name:find("Chest") and desc:IsA("BasePart") then
+                                table.insert(cached, desc)
+                            end
+                        end
+                    end
+                    local list = {}
+                    for _, part in ipairs(cached) do
+                        if part and part.Parent and part:FindFirstChild("TouchInterest") then
+                            table.insert(list, part)
+                        end
+                    end
+                    local hrp = getRoot()
+                    table.sort(list, function(a, b)
+                        return (hrp.Position - a.Position).Magnitude < (hrp.Position - b.Position).Magnitude
+                    end)
+                    return list
+                end
+
+                local function runLoop()
+                    if flag then return end
+                    flag = true
+                    task.spawn(function()
+                        while _G.AutoChestBP and plr.Character and plr.Character.Parent do
+                            local chests = getSortedChests()
+                            if #chests > 0 then
+                                getRoot().CFrame = chests[1].CFrame
+                            end
+                            task.wait(0.1)
+                        end
+                        flag = false
+                    end)
+                end
+
+                runLoop()
+            end
+        end,
+    })
+    tbl.Main:AddToggle({ Name = "Stop Items", Default = true, Callback = function(stopWhenChalice) _G.StopWhenChalice = stopWhenChalice end })
+
+    tbl.Main:AddSection("Collect Berry")
+    tbl.Main:AddToggle({ Name = "Auto Farm Berry", Default = false, Callback = function(vOn) _G.AutoBerry = vOn end })
+    tbl.Main:AddToggle({ Name = "Auto Farm Berry + Hop", Default = false, Callback = function(vOn) _G.AutoBerryH = vOn end })
+
+    tbl.Main:AddSection("Farm Mob")
+    if World1 then
+        tbl.Main:AddDropdown({
+            Name = "Select Mob",
+            Default = "Bandit",
+            Options = {
+                "Bandit", "Monkey", "Gorilla", "Pirate", "Brute", "Desert Bandit", "Desert Officer",
+                "Snow Bandit", "Snowman", "Chief Petty Officer", "Sky Bandit", "Dark Master",
+                "Toga Warrior", "Gladiator", "Military Soldier", "Military Spy", "Fishman Warrior",
+                "Fishman Commando", "God's Guard", "Shanda", "Royal Squad", "Royal Soldier",
+                "Galley Pirate", "Galley Captain",
+            },
+            Callback = function(selectMob) env.SelectMob = selectMob end,
+        })
+    elseif World2 then
+        tbl.Main:AddDropdown({
+            Name = "Select Mob",
+            Default = "Raider",
+            Options = {
+                "Raider", "Mercenary", "Swan Pirate", "Factory Staff", "Marine Lieutenant",
+                "Marine Captain", "Zombie", "Vampire", "Snow Trooper", "Winter Warrior",
+                "Lab Subordinate", "Horned Warrior", "Magma Ninja", "Lava Pirate", "Ship Deckhand",
+                "Ship Engineer", "Ship Steward", "Ship Officer", "Arctic Warrior", "Snow Lurker",
+                "Sea Soldier", "Water Fighter",
+            },
+            Callback = function(selectMob) env.SelectMob = selectMob end,
+        })
+    else
+        tbl.Main:AddDropdown({
+            Name = "Select Mob",
+            Options = {
+                "Pirate Millionaire", "Dragon Crew Warrior", "Dragon Crew Archer", "Female Islander",
+                "Giant Islander", "Marine Commodore", "Marine Rear Admiral", "Fishman Raider",
+                "Fishman Captain", "Forest Pirate", "Mythological Pirate", "Jungle Pirate",
+                "Musketeer Pirate", "Reborn Skeleton", "Living Zombie", "Demonic Soul",
+                "Posessed Mummy", "Peanut Scout", "Peanut President", "Ice Cream Chef",
+                "Ice Cream Commander", "Cookie Crafter", "Cake Guard", "Baking Staff", "Head Baker",
+                "Cocoa Warrior", "Chocolate Bar Battler", "Sweet Thief", "Candy Rebel",
+                "Candy Pirate", "Snow Demon", "Isle Outlaw", "Island Boy", "Sun-kissed Warrior",
+                "Isle Champion",
+            },
+            Callback = function(selectMob) env.SelectMob = selectMob end,
+        })
+    end
+
+    tbl.Main:AddToggle({ Name = "Auto Kill Mob", Default = false, Callback = function(vOn) _G.AutoKillMob = vOn end })
+
+    tbl.Main:AddSection("Farm All Island")
+    tbl.Main:AddDropdown({
+        Name = "Select Island",
+        Options = (function()
+            local list = {}
+            for k in pairs(Core.Island or {}) do table.insert(list, k) end
+            table.sort(list)
+            return list
+        end)(),
+        Callback = function(selectIsland) _G.SelectIsland = selectIsland end,
+    })
+    tbl.Main:AddToggle({ Name = "Auto Farm All Island", Default = false, Callback = function(vOn) _G.AutoFarmIsland = vOn end })
+
+    tbl.Main:AddSection("Farm Elite Hunter")
+    local pEliteProg = tbl.Main:AddParagraph("Elites Process", "")
+    task.spawn(function()
+        while task.wait(Sec or 1) do
+            pcall(function()
+                local response = ReplicatedStorage.Remotes.CommF_:InvokeServer("EliteHunter", "Progress")
+                pEliteProg:SetDesc("Elite Progress : " .. tostring(response or 0))
+            end)
+        end
+    end)
+
+    local pEliteSpawn = tbl.Main:AddParagraph("Elite Spawn", "Status: ")
+    task.spawn(function()
+        local last = ""
+        while task.wait(1) do
+            pcall(function()
+                local enemies = workspace:FindFirstChild("Enemies")
+                local spawned = (ReplicatedStorage:FindFirstChild("Diablo")
+                    or ReplicatedStorage:FindFirstChild("Deandre")
+                    or ReplicatedStorage:FindFirstChild("Urban")
+                    or (enemies and (enemies:FindFirstChild("Diablo") or enemies:FindFirstChild("Deandre") or enemies:FindFirstChild("Urban"))))
+                    and "✅" or "❌"
+                local ok, result = pcall(function()
+                    return ReplicatedStorage.Remotes.CommF_:InvokeServer("EliteHunter", "Progress")
+                end)
+                local killed = tostring(ok and result or 0)
+                local sig = spawned .. "|" .. killed
+                if sig ~= last then
+                    pEliteSpawn:SetDesc("Status: " .. spawned .. " | Killed: " .. killed)
+                    last = sig
+                end
+            end)
+        end
+    end)
+
+    tbl.Main:AddToggle({ Name = "Auto Farm Elite", Default = false, Callback = function(vOn) _G.FarmEliteHunt = vOn end })
+    tbl.Main:AddToggle({ Name = "Auto Farm Elite + Hop", Default = false, Callback = function(vOn) _G.FarmEliteH = vOn end })
+
+    tbl.Main:AddSection("Farm Rip Indra")
+    tbl.Main:AddToggle({ Name = "Auto Attack Rip Indra", Default = false, Callback = function(vOn) _G.AutoRipIngay = vOn end })
+    tbl.Main:AddToggle({ Name = "Auto Unlocked Haki", Default = false, Callback = function(vOn) _G.AutoUnHaki = vOn end })
+
+    tbl.Main:AddSection("Farming Cake")
+    local pCake = tbl.Main:AddParagraph("Cake Princes", "")
+    task.spawn(function()
+        while task.wait(0.2) do
+            pcall(function()
+                local num = string.match(ReplicatedStorage.Remotes.CommF_:InvokeServer("CakePrinceSpawner"), "%d+")
+                if num then
+                    pCake:SetDesc("Killed : " .. tostring(500 - tonumber(num)))
+                end
+            end)
+        end
+    end)
+
+    tbl.Main:AddToggle({ Name = "Auto Farm Cake Prince", Default = false, Callback = function(vOn) _G.Auto_Cake_Prince = vOn end })
+    tbl.Main:AddToggle({ Name = "Accept Quests", Default = false, Callback = function(vOn) _G.AcceptQuestC = vOn end })
+    tbl.Main:AddToggle({ Name = "Auto Summon Cake Prince", Default = false, Callback = function(vOn) _G.AutoSpawnCP = vOn end })
+    tbl.Main:AddToggle({ Name = "Auto Dough King [Fully]", Default = false, Callback = function(vOn) _G.AutoDoughKing = vOn end })
+    tbl.Main:AddToggle({ Name = "Auto Farm Dough King", Default = false, Callback = function(vOn) _G.AutoAttackDoughKing = vOn end })
+    tbl.Main:AddToggle({ Name = "Auto Farm Dough King + Hop", Default = false, Callback = function(vOn) _G.AutoHop_Dough = vOn end })
+
+    tbl.Main:AddSection("Farming Bone")
+    local BonesPara = tbl.Main:AddParagraph("Bones", "")
+    task.spawn(function()
+        while task.wait(1) do
+            pcall(function()
+                local response = ReplicatedStorage.Remotes.CommF_:InvokeServer("Bones", "Check")
+                BonesPara:SetDesc("Bones : " .. tostring(response))
+            end)
+        end
+    end)
+
+    tbl.Main:AddToggle({ Name = "Auto Farm Bone", Default = false, Callback = function(vOn) _G.AutoFarm_Bone = vOn end })
+    tbl.Main:AddToggle({ Name = "Accept Quests", Default = false, Callback = function(vOn) _G.AcceptQuestB = vOn end })
+    tbl.Main:AddToggle({ Name = "Auto Soul Reaper", Default = false, Callback = function(vOn) _G.AutoHytHallow = vOn end })
+    tbl.Main:AddToggle({ Name = "Auto Random Bones", Default = false, Callback = function(vOn) _G.Auto_Random_Bone = vOn end })
+    tbl.Main:AddToggle({ Name = "Auto Try Luck Gravestone", Default = false, Callback = function(vOn) _G.TryLucky = vOn end })
+    tbl.Main:AddToggle({ Name = "Auto Pray Gravestone", Default = false, Callback = function(vOn) _G.Praying = vOn end })
+
+    tbl.Main:AddSection("Tyrant of the Skies")
+    local pTots = tbl.Main:AddParagraph("Boss Spawn", "")
+    task.spawn(function()
+        while task.wait(1) do
+            pcall(function()
+                local enemies = workspace:FindFirstChild("Enemies")
+                pTots:SetDesc((enemies and enemies:FindFirstChild("Tyrant of the Skies")) and "✅" or "❌")
+            end)
+        end
+    end)
+
+    local pEyes = tbl.Main:AddParagraph("Check Status Eyes", "")
+    task.spawn(function()
+        while task.wait(1) do
+            local ok, res = pcall(Check_Eye)
+            if ok then
+                pEyes:SetDesc("Eyes: " .. tostring(res) .. "/4")
+            end
+        end
+    end)
+
+    tbl.Main:AddToggle({ Name = "Auto Farm Boss TOTS", Default = false, Callback = function(vOn) _G.FarmTyrant = vOn end })
+    tbl.Main:AddToggle({ Name = "Auto Summon Boss", Default = false, Callback = function(vOn) _G.FarmPhaBinh = vOn end })
+
+    tbl.Main:AddSection("Farm Material")
+    tbl.Main:AddDropdown({
+        Name = "Choose Material",
+        Options = MaterialList,
+        Callback = function(selectMaterial) env.SelectMaterial = selectMaterial end,
+    })
+    tbl.Main:AddToggle({
+        Name = "Auto Farm Materials",
+        Default = false,
+        Callback = function(autoMaterial) env.AutoMaterial = autoMaterial end,
+    })
+
+    tbl.Main:AddSection("Farm Boss")
+    tbl.Main:AddDropdown({
+        Name = "Select Boss",
+        Options = BossList,
+        Callback = function(findBoss) _G.FindBoss = findBoss end,
+    })
+    tbl.Main:AddToggle({ Name = "Auto Farm Boss", Default = false, Callback = function(vOn) _G.FarmBoss = vOn end })
+    tbl.Main:AddToggle({ Name = "Accept Quests", Default = true, Callback = function(vOn) _G.AcceptQuestBoss = vOn end })
+    tbl.Main:AddToggle({ Name = "Auto Farm All Boss", Default = false, Callback = function(vOn) _G.AutoFarmAllBoss = vOn end })
+
+    tbl.Main:AddSection("Farming Mastery")
+    tbl.Main:AddDropdown({
+        Name = "Choose Island",
+        Options = { "Cake", "Bone" },
+        Default = "Bone",
+        Callback = function(arg) SelectIsland = arg end,
+    })
+    tbl.Main:AddSlider({
+        Title = "NPC Health % Switch to Weapon",
+        Description = "Switches to mastery weapon moves when NPC HP drops below this percent",
+        Min = 10,
+        Max = 95,
+        Default = 70,
+        Callback = function(masteryHealthPct) _G.MasteryHealthPct = masteryHealthPct end,
+    })
+    tbl.Main:AddDropdown({
+        Name = "Select Skills to Use",
+        Description = "Select which skills to spam (locked skills are auto-skipped)",
+        Options = { "Z", "X", "C", "V", "F", "Y" },
+        Default = { "Z", "X", "C", "V", "F" },
+        MultiSelect = true,
+        Callback = function(selectedMasterySkills) _G.SelectedMasterySkills = selectedMasterySkills end,
+    })
+    tbl.Main:AddToggle({ Name = "Auto Mastery Fruits", Default = false, Callback = function(vOn) _G.FarmMastery_Dev = vOn end })
+    tbl.Main:AddToggle({ Name = "Auto Mastery Gun", Default = false, Callback = function(vOn) _G.FarmMastery_G = vOn end })
+    tbl.Main:AddToggle({ Name = "Auto Mastery All Sword", Default = false, Callback = function(vOn) _G.FarmMastery_S = vOn end })
+
+    pcall(function()
+        local evCfg = ReplicatedStorage:FindFirstChild("EventConfig")
+        local magMod = evCfg and evCfg:FindFirstChild("MagnetEvent26")
+        if magMod then require(magMod) end
+    end)
+
+    tbl.Main:AddSection("Update 30 / Magnet Token")
+    local pMagStatus = tbl.Main:AddParagraph("Magnet Event Status", "Loading...")
+    local MagStatusPara = tbl.Main:AddParagraph("Status", "Status : Idle")
+
+    local function SetMagnetStatus(status)
+        pcall(function() MagStatusPara:SetDesc("Status : " .. tostring(status)) end)
+    end
+
+    task.spawn(function()
+        while task.wait(1) do
+            pcall(function()
+                local t = os.date("*t", os.time())
+                local min, sec = t.min, t.sec
+                local hasEnemy = false
+                local enemies = workspace:FindFirstChild("Enemies")
+                if enemies then
+                    for _, child in ipairs(enemies:GetChildren()) do
+                        if child:IsA("Model") and (child:GetAttribute("MagnetEnemy") == true or string.find(string.lower(child.Name), "magnetized")) then
+                            hasEnemy = true
+                            break
+                        end
+                    end
+                end
+                local text
+                if hasEnemy then
+                    local rem = math.max(0, (10 - min) * 60 - sec)
+                    text = string.format("🟢 ACTIVE - Time Left: %02d:%02d (✅ Enemies Found)", math.floor(rem / 60), rem % 60)
+                elseif min >= 0 and min < 10 then
+                    local rem = math.max(0, (10 - min) * 60 - sec)
+                    text = string.format("🟢 ACTIVE - Time Left: %02d:%02d", math.floor(rem / 60), rem % 60)
+                else
+                    local rem = math.max(0, (60 - min) * 60 - sec)
+                    text = string.format("🔴 INACTIVE - Next Event: %02d:%02d", math.floor(rem / 60), rem % 60)
+                end
+                pMagStatus:SetDesc(text)
+            end)
+        end
+    end)
+
+    _G.MagnetEventSpawnIndex = _G.MagnetEventSpawnIndex or 1
+    tbl.Main:AddToggle({
+        Name = "Auto Farm Magnet Token",
+        Default = false,
+        Callback = function(autoMagnetToken)
+            _G.AutoMagnetToken = autoMagnetToken
+            SetMagnetStatus(autoMagnetToken and "Starting..." or "Idle")
+            if not autoMagnetToken then
+                _G.MagnetEventSpawnIndex = 1
+            end
+        end,
+    })
+
+    -- ===== Settings Tab =====
+    tbl.Settings:AddSection("Settings / Configure")
+    tbl.Settings:AddToggle({ Name = "Fast Attack", Default = true, Callback = function(vOn) _G.Seriality = vOn end })
+    tbl.Settings:AddToggle({ Name = "Bring Mobs", Default = true, Callback = function(vOn) _B = vOn end })
+    tbl.Settings:AddToggle({
+        Name = "Auto Hop Server with time",
+        Default = false,
+        Callback = function(autoHopServer)
+            _G.AutoHopServer = autoHopServer
+            if not autoHopServer then _G.HopTimer = nil end
+        end,
+    })
+    tbl.Settings:AddSlider({
+        Name = "Hop Delay (Minutes)",
+        Min = 5,
+        Max = 120,
+        Default = 30,
+        Increment = 1,
+        Callback = function(arg) _G.HopDelay = arg * 60 end,
+    })
+    tbl.Settings:AddToggle({
+        Name = "Auto Set Spawn Point",
+        Default = false,
+        Callback = function(set)
+            env.Set = set
+            if set then
+                pcall(function() ReplicatedStorage.Remotes.CommF_:InvokeServer("SetSpawnPoint") end)
+            end
+        end,
+    })
+    tbl.Settings:AddToggle({ Name = "Auto Turn on Buso", Default = true, Callback = function(vOn) Boud = vOn end })
+    tbl.Settings:AddToggle({ Name = "Auto Haki Observation", Default = false, Callback = function(vOn) env.Observation = vOn end })
+    tbl.Settings:AddToggle({ Name = "Auto Turn on Race V3", Flag = "AutoTurnonRaceV3", Default = false, Callback = function(vOn) _G.RaceClickAutov3 = vOn end })
+    tbl.Settings:AddToggle({ Name = "Auto Turn on Race V4", Default = false, Callback = function(vOn) _G.RaceClickAutov4 = vOn end })
+    tbl.Settings:AddToggle({ Name = "Auto Turn on Spin  xyz", Default = false, Callback = function(vOn) RandomCFrame = vOn end })
+    tbl.Settings:AddToggle({ Name = "Safe Mode", Default = false, Callback = function(vOn) _G.Safemode = vOn end })
+    tbl.Settings:AddToggle({
+        Name = "Remove Hit VFX",
+        Description = "Removes slash and sword visual effects for better visibility",
+        Default = false,
+        Callback = function(vOn) _G.DestroyHit = vOn end,
+    })
+    tbl.Settings:AddToggle({ Name = "Remove Death & Respawned VFX", Default = false, Callback = function(vOn) RDeath = vOn end })
+    tbl.Settings:AddToggle({ Name = "Disable Notify", Default = false, Callback = function(vOn) RemoveDamage = vOn end })
+    tbl.Settings:AddToggle({
+        Name = "Anti AFK",
+        Default = true,
+        Callback = function(arg)
+            if arg then
+                plr.Idled:Connect(function()
+                    pcall(function()
+                        VirtualUser:Button2Down(Vector2.zero, workspace.CurrentCamera.CFrame)
+                        task.wait(1)
+                        VirtualUser:Button2Up(Vector2.zero, workspace.CurrentCamera.CFrame)
+                    end)
+                end)
+            end
+        end,
+    })
+    tbl.Settings:AddToggle({ Name = "Auto Anti - Admin Join Server", Default = true, Callback = function(vOn) env.HopServerAdmin = vOn end })
+    tbl.Settings:AddToggle({ Name = "No Clip", Default = false, Callback = function(vOn) env.NoClip = vOn end })
+
+    -- ===== Stats & ESP Tab =====
+    tbl.Esp:AddSection("Stats Upgrade")
+    tbl.Esp:AddSlider({ Name = "Stats Value", Default = 10, Min = 0, Max = 1000, Rounding = 1, Callback = function(arg) pSats = arg end })
+    tbl.Esp:AddToggle({ Name = "Auto Melee", Default = false, Callback = function(vOn) _G.Auto_Melee = vOn end })
+    tbl.Esp:AddToggle({ Name = "Auto Swords", Default = false, Callback = function(vOn) _G.Auto_Sword = vOn end })
+    tbl.Esp:AddToggle({ Name = "Auto Gun", Default = false, Callback = function(vOn) _G.Auto_Gun = vOn end })
+    tbl.Esp:AddToggle({ Name = "Auto Blox Fruit", Default = false, Callback = function(vOn) _G.Auto_DevilFruit = vOn end })
+    tbl.Esp:AddToggle({ Name = "Auto Defense", Default = false, Callback = function(vOn) _G.Auto_Defense = vOn end })
+
+    -- ===== Fishing Tab =====
+    tbl.Fish:AddSection("Fishing")
+    tbl.Fish:AddDropdown({
+        Name = "Select Fishing Rod",
+        Options = { "Fishing Rod", "Gold Rod", "Shark Rod", "Shell Rod", "Treasure Rod" },
+        Default = "Fishing Rod",
+        Callback = function(selectedRod) _G.SelectedRod = selectedRod end,
+    })
+    tbl.Fish:AddDropdown({
+        Name = "Select Bait",
+        Options = { "Basic Bait", "Kelp Bait", "Good Bait", "Abyssal Bait", "Frozen Bait", "Epic Bait", "Carnivore Bait" },
+        Default = "Basic Bait",
+        Callback = function(selectedBait)
+            _G.SelectedBait = selectedBait
+            if _G.AutoBuyBait and Remotes and Remotes.RFCraft then
+                pcall(function() Remotes.RFCraft:InvokeServer("Craft", _G.SelectedBait, {}) end)
+            end
+        end,
+    })
+    tbl.Fish:AddToggle({
+        Name = "Auto Buy Bait",
+        Default = false,
+        Callback = function(autoBuyBait)
+            _G.AutoBuyBait = autoBuyBait
+            if autoBuyBait and Remotes and Remotes.RFCraft then
+                pcall(function() Remotes.RFCraft:InvokeServer("Craft", _G.SelectedBait, {}) end)
+            end
+        end,
+    })
+    tbl.Fish:AddToggle({ Name = "Auto Fishing", Default = false, Callback = function(vOn) _G.AutoFishing = vOn end })
+    tbl.Fish:AddToggle({ Name = "Auto Quest Fishing", Default = false, Callback = function(vOn) _G.AutoFishingQuest = vOn end })
+    tbl.Fish:AddToggle({
+        Name = "Auto Complete Quest",
+        Default = false,
+        Callback = function(autoQuestComplete)
+            _G.AutoQuestComplete = autoQuestComplete
+            if autoQuestComplete and Remotes and Remotes.RFJobsRemoteFunction then
+                pcall(function() Remotes.RFJobsRemoteFunction:InvokeServer("FishingNPC", "FinishQuest") end)
+            end
+        end,
+    })
+    tbl.Fish:AddToggle({
+        Name = "Auto Sell Fish",
+        Default = false,
+        Callback = function(autoSellFish)
+            _G.AutoSellFish = autoSellFish
+            if autoSellFish and Remotes and Remotes.RFJobsRemoteFunction then
+                pcall(function() Remotes.RFJobsRemoteFunction:InvokeServer("FishingNPC", "SellFish") end)
+            end
+        end,
+    })
+    tbl.Fish:AddToggle({ Name = "Auto Spam Skill Z", Default = false, Callback = function(vOn) _G.AutoSkillZ = vOn end })
+
+    -- ===== Quests Tab =====
+    tbl.Quests:AddToggle({ Name = "Auto Quest Sea 2", Default = false, Callback = function(vOn) _G.TravelDres = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Quest Sea 3", Default = false, Callback = function(vOn) _G.AutoZou = vOn end })
+
+    tbl.Quests:AddSection("Tushita + Yama")
+    tbl.Quests:AddToggle({ Name = "Auto Tushita Sword", Default = false, Callback = function(vOn) _G.ZenAutoTushita = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Yama Sword", Default = false, Callback = function(vOn) _G.ZenAutoYama = vOn end })
+
+    tbl.Quests:AddSection("Skull Guitars / Misc")
+    local pSkull = tbl.Quests:AddParagraph("Skull Guitar Quests", "")
+    task.spawn(function()
+        while task.wait(0.2) do
+            pcall(function()
+                if Quest1 == true then pSkull:SetDesc("Quest Number : Quest1")
+                elseif Quest2 == true then pSkull:SetDesc("Quest Number : Quest2")
+                elseif Quest3 == true then pSkull:SetDesc("Quest Number : Quest3")
+                elseif Quest4 == true then pSkull:SetDesc("Quest Number : Quest4")
+                elseif GetWP("Skull Guitar") then pSkull:SetDesc("Quest Number : Collect!!")
+                else pSkull:SetDesc("Quest Number : No Quest!!") end
+            end)
+        end
+    end)
+    tbl.Quests:AddToggle({ Name = "Auto Skull Guitar", Default = false, Callback = function(vOn) _G.Auto_Soul_Guitar = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Farm Material Skull Guitar", Default = false, Callback = function(vOn) _G.AutoMatSoul = vOn end })
+
+    tbl.Quests:AddSection("Cursed Dual Katana")
+    local pCdk = tbl.Quests:AddParagraph("Number Cursed dual katana quests", "Quest Numbers : Idle")
+    task.spawn(function()
+        while task.wait(0.2) do
+            pcall(function()
+                if _G.ZenCDKState ~= nil then pCdk:SetDesc("Quest Numbers : " .. tostring(_G.ZenCDKState))
+                elseif QuestYama_1 == true then pCdk:SetDesc("Quest Numbers : yama quest 1")
+                elseif QuestYama_2 == true then pCdk:SetDesc("Quest Numbers : yama quest 2")
+                elseif QuestYama_3 == true then pCdk:SetDesc("Quest Numbers : yama quest 3")
+                elseif QuestTushita_1 == true then pCdk:SetDesc("Quest Numbers : tushita quest 1")
+                elseif QuestTushita_2 == true then pCdk:SetDesc("Quest Numbers : tushita quest 2")
+                elseif GetWP("Cursed Dual Katana") then pCdk:SetDesc("Quest Numbers : CDK done!!") end
+            end)
+        end
+    end)
+    tbl.Quests:AddToggle({ Name = "Auto Get CDK [ Full & Last Quest ]", Default = false, Callback = function(vOn) _G.ZenCDK = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Yama CDK", Default = false, Callback = function(vOn) _G.ZenCDK_YM = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Tushita CDK", Default = false, Callback = function(vOn) _G.ZenCDK_TS = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Hop Server for CDK / Boss", Default = true, Callback = function(vOn) _G.ZenCDK_AutoHop = vOn end })
+
+    tbl.Quests:AddSection("True Triple Katana Sword")
+    tbl.Quests:AddButton({
+        Name = "Buy Legendary Sword",
+        Callback = function()
+            pcall(function()
+                replicated.Remotes.CommF_:InvokeServer("LegendarySwordDealer", "1")
+                replicated.Remotes.CommF_:InvokeServer("LegendarySwordDealer", "2")
+                replicated.Remotes.CommF_:InvokeServer("LegendarySwordDealer", "3")
+            end)
+        end,
+    })
+    tbl.Quests:AddButton({
+        Name = "Buy True Triple Katana Sword",
+        Callback = function()
+            pcall(function() replicated.Remotes.CommF_:InvokeServer("MysteriousMan", "2") end)
+        end,
+    })
+    tbl.Quests:AddToggle({ Name = "Tween to Legendary Sword Dealer", Default = false, Callback = function(vOn) _G.Tp_LgS = vOn end })
+
+    tbl.Quests:AddSection("Pole / God Enal's")
+    tbl.Quests:AddToggle({ Name = "Auto Pole V1", Default = false, Callback = function(vOn) _G.AutoPole = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Pole V2 [Beta]", Default = false, Callback = function(vOn) _G.AutoPoleV2 = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Saw Sword", Default = false, Callback = function(vOn) _G.AutoSaw = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Saber Sword", Default = false, Callback = function(vOn) _G.AutoSaber = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Cybrog", Default = false, Callback = function(vOn) _G.AutoColShad = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Usoap's Hat", Default = false, Callback = function(vOn) _G.AutoGetUsoap = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Bisento V2", Default = false, Callback = function(vOn) _G.Greybeard = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Warden Sword", Default = false, Callback = function(vOn) _G.WardenBoss = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Marine Coat", Default = false, Callback = function(vOn) _G.MarinesCoat = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Swan Coat", Default = false, Callback = function(vOn) _G.SwanCoat = vOn end })
+
+    tbl.Quests:AddSection("Rengoku Sword")
+    tbl.Quests:AddToggle({ Name = "Auto Rengoku Sword", Default = false, Callback = function(vOn) _G.IceBossRen = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Key Rengoku", Default = false, Callback = function(vOn) _G.KeysRen = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Dragon Trident", Default = false, Callback = function(vOn) _G.AutoTridentW2 = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Long Sword", Default = false, Callback = function(vOn) _G.LongsWord = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Black Spikey", Default = false, Callback = function(vOn) _G.BlackSpikey = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Dark Blade V3", Default = false, Callback = function(vOn) _G.DarkBladev3 = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Midnight Blade", Default = false, Callback = function(vOn) _G.AutoEcBoss = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Darkbeard", Default = false, Callback = function(vOn) _G.Auto_Def_DarkCoat = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Unlocked DonSwan", Default = false, Callback = function(vOn) _G.Auto_DonAcces = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Swan Glasses", Default = false, Callback = function(vOn) _G.Auto_SwanGG = vOn end })
+
+    tbl.Quests:AddSection("Cavender + Twin Hooks + Bigmom")
+    tbl.Quests:AddToggle({ Name = "Auto Bigmom", Default = false, Callback = function(vOn) _G.AutoBigmom = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Canvendish Sword", Default = false, Callback = function(vOn) _G.Auto_Cavender = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Twin Hooks", Default = false, Callback = function(vOn) _G.TwinHook = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Serpent Bow", Default = false, Callback = function(vOn) _G.AutoSerpentBow = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Lei Accessory", Default = false, Callback = function(vOn) _G.AutoKilo = vOn end })
+
+    tbl.Quests:AddSection("Buso/Aura Colours")
+    tbl.Quests:AddToggle({ Name = "Auto Teleport Barista Cousin", Default = false, Callback = function(vOn) _G.Tp_MasterA = vOn end })
+    tbl.Quests:AddButton({
+        Name = "Buy Buso Colors",
+        Callback = function()
+            pcall(function() replicated.Remotes.CommF_:InvokeServer("ColorsDealer", "2") end)
+        end,
+    })
+    tbl.Quests:AddToggle({ Name = "Auto Rainbow Colors", Default = false, Callback = function(vOn) _G.Auto_Rainbow_Haki = vOn end })
+    tbl.Quests:AddToggle({ Name = "Accept Rainbow Quest Faster", Default = false, Callback = function(vOn) _G.GetQFast = vOn end })
+
+    tbl.Quests:AddSection("Instinct / Observation")
+    tbl.Quests:AddToggle({ Name = "Auto Farm Observation", Default = false, Callback = function(vOn) _G.obsFarm = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Observation V2", Default = false, Callback = function(vOn) _G.AutoKenVTWO = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Done Bartilo Quest", Default = false, Callback = function(vOn) _G.Bartilo_Quest = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Done Citizen Quest", Default = false, Callback = function(vOn) _G.CitizenQuest = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Training Dummy", Default = false, Callback = function(vOn) _G.DummyMan = vOn end })
+
+    tbl.Quests:AddSection("Fighting Melee Styles")
+    tbl.Quests:AddToggle({ Name = "Auto Superhuman", Default = false, Callback = function(vOn) _G.Auto_SuperHuman = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto DeathStep", Default = false, Callback = function(vOn) _G.AutoDeathStep = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Sharkman Karate", Default = false, Callback = function(vOn) _G.Auto_SharkMan_Karate = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto ElectricClaw", Default = false, Callback = function(vOn) _G.Auto_Electric_Claw = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto DragonTalon", Default = false, Callback = function(vOn) _G.AutoDragonTalon = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto Godhuman", Default = false, Callback = function(vOn) _G.Auto_God_Human = vOn end })
+    tbl.Quests:AddToggle({ Name = "Auto SanguineArt", Default = false, Callback = function(vOn) _G.Snaguine = vOn end })
+
+    -- ===== Race & Mirage Tab =====
+    tbl.Race:AddSection("Mystic Island / Full Moon")
+    local pMoonPhase = tbl.Race:AddParagraph("FullMoon Status", "")
+    local pMirageStatus = tbl.Race:AddParagraph("Mirage Island Status", "")
+
+    task.spawn(function()
+        while task.wait(0.2) do
+            pcall(function()
+                local map = workspace:FindFirstChild("Map")
+                local loc = workspace:FindFirstChild("_WorldOrigin") and workspace._WorldOrigin:FindFirstChild("Locations")
+                local exists = (map and map:FindFirstChild("MysticIsland")) or (loc and loc:FindFirstChild("Mirage Island"))
+                pMirageStatus:SetDesc("Mirage Island : " .. (exists and "True" or "False"))
+            end)
+        end
+    end)
+
+    task.spawn(function()
+        while task.wait(0.2) do
+            pcall(function()
+                local m = Getmoon()
+                if m == "http://www.roblox.com/asset/?id=9709135895" then pMoonPhase:SetDesc("Moon : 0 / 8")
+                elseif m == "http://www.roblox.com/asset/?id=9709139597" then pMoonPhase:SetDesc("Moon : 1 / 8")
+                elseif m == "http://www.roblox.com/asset/?id=9709143733" then pMoonPhase:SetDesc("Moon : 2 / 8")
+                elseif m == "http://www.roblox.com/asset/?id=9709149052" then pMoonPhase:SetDesc("Moon : 3 / 8 [ Next Night ]")
+                elseif m == "http://www.roblox.com/asset/?id=9709149431" then pMoonPhase:SetDesc("Moon : 4 / 8 [ Full Moon ]")
+                elseif m == "http://www.roblox.com/asset/?id=9709149680" then pMoonPhase:SetDesc("Moon : 5 / 8 [ Last Night ]")
+                elseif m == "http://www.roblox.com/asset/?id=9709150086" then pMoonPhase:SetDesc("Moon : 6 / 8")
+                elseif m == "http://www.roblox.com/asset/?id=9709150401" then pMoonPhase:SetDesc("Moon : 7 / 8") end
+            end)
+        end
+    end)
+
+    tbl.Race:AddToggle({ Name = "Auto Find Mirage Island", Default = false, Callback = function(vOn) _G.ZenSea_FindMirage = vOn end })
+    tbl.Race:AddToggle({
+        Name = "Esp Mirage Island",
+        Default = false,
+        Callback = function(arg)
+            MirageIslandESP = arg
+            if MirageIslandESP then
+                task.spawn(function()
+                    while MirageIslandESP do
+                        if UpdateIslandMirageESP then pcall(UpdateIslandMirageESP) end
+                        task.wait(1)
+                    end
+                end)
+            elseif UpdateIslandMirageESP then
+                pcall(UpdateIslandMirageESP)
+            end
+        end,
+    })
+    tbl.Race:AddToggle({ Name = "Auto Tween To Mirage Island", Default = false, Callback = function(vOn) _G.AutoMysticIsland = vOn end })
+    tbl.Race:AddToggle({ Name = "Auto Tween To Highest Point", Default = false, Callback = function(vOn) _G.HighestMirage = vOn end })
+    tbl.Race:AddToggle({ Name = "Auto Collect Gear", Default = false, Callback = function(vOn) _G.TPGEAR = vOn end })
+    tbl.Race:AddToggle({ Name = "Change Transparency can see", Default = false, Callback = function(vOn) _G.can = vOn end })
+    tbl.Race:AddToggle({ Name = "Auto Tween Advanced Fruit Dealer", Default = false, Callback = function(vOn) _G.Addealer = vOn end })
+    tbl.Race:AddToggle({ Name = "Auto Collect Mirage Chest", Default = false, Callback = function(vOn) _G.FarmChestM = vOn end })
+    tbl.Race:AddButton({
+        Name = "Talk With Stone",
+        Callback = function()
+            pcall(function()
+                replicated:WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("RaceV4Progress", "Begin")
+                replicated:WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("RaceV4Progress", "Check")
+                replicated:WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("RaceV4Progress", "Teleport")
+                replicated:WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("RaceV4Progress", "Continue")
+            end)
+        end,
+    })
+    tbl.Race:AddToggle({ Name = "Auto Look At Moon", Default = false, Callback = function(vOn) LookM = vOn end })
+    tbl.Race:AddToggle({ Name = "Look Moon + Auto V3", Default = false, Callback = function(vOn) LookMV3 = vOn end })
+
+    tbl.Race:AddSection("Upgrade Races V2 And V3")
+    tbl.Race:AddToggle({ Name = "Auto Upgrade Mink", Default = false, Callback = function(vOn) _G.Auto_Mink = vOn end })
+    tbl.Race:AddToggle({ Name = "Auto Upgrade Human", Default = false, Callback = function(vOn) _G.Auto_Human = vOn end })
+    tbl.Race:AddToggle({ Name = "Auto Upgrade Angel", Default = false, Callback = function(vOn) _G.Auto_Skypiea = vOn end })
+    tbl.Race:AddToggle({ Name = "Auto Upgrade FishMan", Default = false, Callback = function(vOn) _G.Auto_Fish = vOn end })
+
+    tbl.Race:AddSection("Trials Quest V4")
+    local pTiersV4 = tbl.Race:AddParagraph("Tiers V4 Status", "")
+    task.spawn(function()
+        while task.wait(0.2) do
+            pcall(function()
+                pTiersV4:SetDesc("Tiers - V4 :  " .. tostring(plr.Data.Race.C.Value))
+            end)
+        end
+    end)
+    tbl.Race:AddToggle({ Name = "Auto Pull Lever", Default = false, Callback = function(vOn) _G.Lver = vOn end })
+    tbl.Race:AddToggle({ Name = "Auto Train V4", Default = false, Callback = function(vOn) _G.AcientOne = vOn end })
+    tbl.Race:AddButton({
+        Name = "Teleport to Temple of Time",
+        Callback = function()
+            pcall(function()
+                local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+                if hrp then
+                    hrp.CFrame = CFrame.new(28286.35546875, 14895.3017578125, 102.62469482421875)
+                end
+                local mapStash = ReplicatedStorage:FindFirstChild("MapStash")
+                if not workspace.Map:FindFirstChild("Temple of Time") and World3 and mapStash and mapStash:FindFirstChild("Temple of Time") then
+                    mapStash["Temple of Time"].Parent = workspace.Map
+                end
+            end)
+        end,
+    })
+    tbl.Race:AddButton({
+        Name = "Teleport to Ancient One",
+        Callback = function()
+            pcall(function()
+                local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+                if hrp then
+                    hrp.CFrame = CFrame.new(28286.35546875, 14895.3017578125, 102.62469482421875)
+                end
+                local mapStash = ReplicatedStorage:FindFirstChild("MapStash")
+                if not workspace.Map:FindFirstChild("Temple of Time") and World3 and mapStash and mapStash:FindFirstChild("Temple of Time") then
+                    mapStash["Temple of Time"].Parent = workspace.Map
+                end
+                task.wait(2)
+                tween(CFrame.new(28981.552734375, 14888.4267578125, -120.245849609375))
+            end)
+        end,
+    })
+    tbl.Race:AddButton({
+        Name = "Teleport to Ancient Clock",
+        Callback = function()
+            pcall(function()
+                local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+                local cframe = CFrame.new(28286.35546875, 14895.3017578125, 102.62469482421875)
+                local cframe2 = CFrame.new(29549, 15069, -88)
+                if hrp then hrp.CFrame = cframe end
+                task.delay(2, function() _tp(cframe2) end)
+                local mapStash = ReplicatedStorage:FindFirstChild("MapStash")
+                if not workspace.Map:FindFirstChild("Temple of Time") and World3 and mapStash and mapStash:FindFirstChild("Temple of Time") then
+                    mapStash["Temple of Time"].Parent = workspace.Map
+                end
+            end)
+        end,
+    })
+    tbl.Race:AddToggle({ Name = "Auto Teleport to Race Doors", Default = false, Callback = function(vOn) _G.TPDoor = vOn end })
+    tbl.Race:AddToggle({ Name = "Auto Complete Trial Race", Default = false, Callback = function(vOn) _G.Complete_Trials = vOn end })
+    tbl.Race:AddToggle({ Name = "Auto Kill Player After Trial", Default = false, Callback = function(vOn) _G.Defeating = vOn end })
+
+    -- ===== Prehistoric / Volcano Tab =====
+    tbl.Prehistoric:AddSection("Dojo Quest")
+    tbl.Prehistoric:AddButton({
+        Title = "Teleport To Dragon Dojo",
+        Callback = function()
+            pcall(function()
+                ReplicatedStorage.Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(5661.5322265625, 1013.0907592773438, -334.9649963378906))
+                _tp(CFrame.new(5814.42724609375, 1208.3267822265625, 884.5785522460938))
+            end)
+        end,
+    })
+    tbl.Prehistoric:AddToggle({ Name = "Auto Dojo Trainer", Default = false, Callback = function(vOn) _G.Dojoo = vOn end })
+    tbl.Prehistoric:AddToggle({ Name = "Auto Dragon Hunter", Default = false, Callback = function(vOn) _G.FarmBlazeEM = vOn end })
+
+    tbl.Prehistoric:AddSection("Drago Trial")
+    tbl.Prehistoric:AddToggle({ Name = "Tween To Upgrade Droco Trial", Default = false, Callback = function(vOn) _G.UPGDrago = vOn end })
+    tbl.Prehistoric:AddToggle({ Name = "Auto Drago (V1)", Default = false, Callback = function(vOn) _G.DragoV1 = vOn end })
+    tbl.Prehistoric:AddToggle({ Name = "Auto Drago (V2)", Default = false, Callback = function(vOn) _G.AutoFireFlowers = vOn end })
+    tbl.Prehistoric:AddToggle({ Name = "Auto Drago (V3)", Default = false, Callback = function(vOn) _G.DragoV3 = vOn end })
+    tbl.Prehistoric:AddToggle({ Name = "Auto Relic Drago Trial [Beta]", Default = false, Callback = function(vOn) _G.Relic123 = vOn end })
+    tbl.Prehistoric:AddToggle({ Name = "Auto Train Drago v4", Default = false, Callback = function(vOn) _G.TrainDrago = vOn end })
+    tbl.Prehistoric:AddToggle({ Name = "Tween to Drago Trials", Default = false, Callback = function(vOn) _G.TpDrago_Prehis = vOn end })
+    tbl.Prehistoric:AddToggle({ Name = "Swap Drago Race", Default = false, Callback = function(vOn) _G.BuyDrago = vOn end })
+    tbl.Prehistoric:AddToggle({ Name = "Upgrade Dragon Talon With Uzoth", Default = false, Callback = function(vOn) _G.DT_Uzoth = vOn end })
+
+    tbl.Prehistoric:AddSection("Volcanic Crafting")
+    for _, craftName in ipairs({ "Dragonheart", "Dragonstorm", "DinoHood", "TRexSkull" }) do
+        tbl.Prehistoric:AddButton({
+            Name = "Craft " .. craftName,
+            Callback = function()
+                pcall(function()
+                    ReplicatedStorage.Remotes.CommF_:InvokeServer("CraftItem", "Craft", craftName)
+                end)
+            end,
+        })
+    end
+
+    tbl.Prehistoric:AddSection("Prehistoric Island")
+    local pPrehisStatus = tbl.Prehistoric:AddParagraph("Prehistoric Island Status", "")
+    task.spawn(function()
+        while task.wait(0.2) do
+            pcall(function()
+                local map = workspace:FindFirstChild("Map")
+                local loc = workspace:FindFirstChild("_WorldOrigin") and workspace._WorldOrigin:FindFirstChild("Locations")
+                local exists = (map and map:FindFirstChild("PrehistoricIsland")) or (loc and loc:FindFirstChild("Prehistoric Island"))
+                pPrehisStatus:SetDesc("Prehistoric Island : " .. (exists and "True" or "False"))
+            end)
+        end
+    end)
+
+    tbl.Prehistoric:AddButton({
+        Name = "Craft Volcanic Magnet",
+        Callback = function()
+            pcall(function()
+                ReplicatedStorage.Modules.Net["RF/Craft"]:InvokeServer("PossibleHardcode", "Volcanic Magnet")
+            end)
+        end,
+    })
+    tbl.Prehistoric:AddToggle({ Name = "Craft Volcanic Magnet", Default = false, Callback = function(vOn) env.AutoCraftVolcanic = vOn end })
+    tbl.Prehistoric:AddToggle({ Name = "Auto Find Prehistoric Island", Default = false, Callback = function(vOn) _G.ZenSea_Prehis_Find = vOn end })
+    tbl.Prehistoric:AddToggle({ Name = "Auto Start Prehistoric Event", Default = false, Callback = function(vOn) _G.AutoStartPrehistoric = vOn end })
+    tbl.Prehistoric:AddToggle({
+        Name = "Auto Patch Prehistoric Event",
+        Default = false,
+        Callback = function(prehisSkills)
+            _G.Prehis_Skills = prehisSkills
+            if type(PrehisUser) == "table" then PrehisUser.Skills = prehisSkills end
+        end,
+    })
+    tbl.Prehistoric:AddToggle({ Name = "Kill Aura", Default = false, Callback = function(vOn) _G.KillAuraFull = vOn end })
+    tbl.Prehistoric:AddToggle({ Name = "Auto Collect Dino Bones", Default = false, Callback = function(vOn) _G.Prehis_DB = vOn end })
+    tbl.Prehistoric:AddToggle({
+        Name = "Auto Collect Dragon Eggs",
+        Default = false,
+        Callback = function(prehisDe)
+            _G.Prehis_DE = prehisDe
+            if type(PrehisUser) == "table" then PrehisUser.DE = prehisDe end
+        end,
+    })
+    tbl.Prehistoric:AddToggle({ Name = "Auto Reset When Complete Volcano", Default = false, Callback = function(vOn) _G.ResetPH = vOn end })
+
+    -- ===== Sea Event Tab =====
+    ListSeaBoat = { "Dinghy", "PirateSloop", "PirateBrigade", "PirateGrandBrigade", "MarineSloop", "MarineBrigade", "MarineGrandBrigade", "Beast Hunter", "Lantern", "Guardian", "Grand Brigade", "Sloop", "The Sentinel" }
+    ListSeaZone = { "Level 1", "Level 2", "Level 3", "Level 4", "Level 5", "Level 6", "Infinite" }
+
+    tbl.SeaEvent:AddSection("Sea Event / Setting Sail")
+    local seaStatusPara = tbl.SeaEvent:AddParagraph("Auto Sea Status", "Idle")
+    task.spawn(function()
+        while task.wait(0.5) do
+            pcall(function() seaStatusPara:SetDesc(tostring(_G.ZenSeaState or "Idle")) end)
+        end
+    end)
+
+    tbl.SeaEvent:AddButton({
+        Name = "Remove Lighting Effect",
+        Callback = function()
+            pcall(function()
+                local atmo = Lighting:FindFirstChild("BaseAtmosphere")
+                if atmo then atmo:Destroy() end
+            end)
+        end,
+    })
+    tbl.SeaEvent:AddToggle({ Name = "Ship Speed Modifier", Default = false, Callback = function(vOn) env.SpeedBoat = vOn end })
+
+    RunService.RenderStepped:Connect(function()
+        if env.SpeedBoat and plr.Character then
+            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+            local boats = workspace:FindFirstChild("Boats")
+            if hum and hum.Sit and boats then
+                for _, child in ipairs(boats:GetChildren()) do
+                    local seat = child:FindFirstChildWhichIsA("VehicleSeat")
+                    if seat then seat.MaxSpeed = SetSpeedBoat end
+                end
+            end
+        end
+    end)
+
+    tbl.SeaEvent:AddSlider({ Name = "Ship Speed", Min = 0, Max = 1000, Increment = 1, Default = 300, Callback = function(arg) SetSpeedBoat = arg end })
+    tbl.SeaEvent:AddToggle({ Name = "Auto Press W", Default = false, Callback = function(vOn) env.AutoPressW = vOn end })
+    tbl.SeaEvent:AddToggle({ Name = "No Clip Ship", Default = false, Callback = function(vOn) env.NoClipShip = vOn end })
+
+    tbl.SeaEvent:AddSection("Crafting Items")
+    for _, itemName in ipairs({ "SharkTooth", "TerrorJaw", "SharkAnchor", "LeviathanCrown", "LeviathanShield", "LeviathanBoat", "LegendaryScroll", "MythicalScroll" }) do
+        tbl.SeaEvent:AddButton({
+            Name = "Craft " .. itemName,
+            Callback = function()
+                pcall(function()
+                    ReplicatedStorage.Remotes.CommF_:InvokeServer("CraftItem", "Craft", itemName)
+                end)
+            end,
+        })
+    end
+
+    tbl.SeaEvent:AddSection("Choose Sea Event")
+    tbl.SeaEvent:AddDropdown({ Name = "Select Boats", Options = ListSeaBoat, Callback = function(selectedBoat) _G.SelectedBoat = selectedBoat end })
+    tbl.SeaEvent:AddButton({
+        Name = "Buy Boats",
+        Callback = function()
+            pcall(function() replicated.Remotes.CommF_:InvokeServer("BuyBoat", _G.SelectedBoat) end)
+        end,
+    })
+    tbl.SeaEvent:AddDropdown({ Name = "Select Sea Level", Options = ListSeaZone, Callback = function(dangerSc) _G.DangerSc = dangerSc end })
+    tbl.SeaEvent:AddToggle({ Name = "Auto Sail Boat", Default = false, Callback = function(vOn) _G.ZenSea_SailBoats = vOn end })
+
+    tbl.SeaEvent:AddSection("Entity Sea Event")
+    tbl.SeaEvent:AddToggle({ Name = "Auto Shark", Default = false, Callback = function(vOn) _G.ZenSea_Shark = vOn end })
+    tbl.SeaEvent:AddToggle({ Name = "Auto Piranha", Default = false, Callback = function(vOn) _G.ZenSea_Piranha = vOn end })
+    tbl.SeaEvent:AddToggle({ Name = "Auto Terror Shark", Default = false, Callback = function(vOn) _G.ZenSea_TerrorShark = vOn end })
+    tbl.SeaEvent:AddToggle({ Name = "Auto Fish Crew Member", Default = false, Callback = function(vOn) _G.ZenSea_MobCrew = vOn end })
+    tbl.SeaEvent:AddToggle({ Name = "Auto Haunted Crew Member", Default = false, Callback = function(vOn) _G.ZenSea_HCM = vOn end })
+    tbl.SeaEvent:AddToggle({ Name = "Auto Attack PirateGrandBrigade", Default = false, Callback = function(vOn) _G.ZenSea_PGB = vOn end })
+    tbl.SeaEvent:AddToggle({ Name = "Auto Attack Fish Boat", Default = false, Callback = function(vOn) _G.ZenSea_FishBoat = vOn end })
+    tbl.SeaEvent:AddToggle({ Name = "Auto Attack Sea Beast", Default = false, Callback = function(vOn) _G.ZenSea_SeaBeast1 = vOn end })
+
+    tbl.SeaEvent:AddSection("Kitsune Island / Event")
+    local pKitStatus = tbl.SeaEvent:AddParagraph("Kitsune Island Status", "")
+    task.spawn(function()
+        while task.wait(0.2) do
+            pcall(function()
+                local map = workspace:FindFirstChild("Map")
+                local loc = workspace:FindFirstChild("_WorldOrigin") and workspace._WorldOrigin:FindFirstChild("Locations")
+                local exists = (map and map:FindFirstChild("KitsuneIsland")) or (loc and loc:FindFirstChild("Kitsune Island"))
+                pKitStatus:SetDesc("Kitsune Island : " .. (exists and "True" or "False"))
+            end)
+        end
+    end)
+
+    tbl.SeaEvent:AddToggle({ Name = "Auto Find Kitsune Island", Default = false, Callback = function(vOn) _G.ZenSea_AutofindKitIs = vOn end })
+    tbl.SeaEvent:AddToggle({ Name = "Auto Teleport to Shrine Actived", Default = false, Callback = function(vOn) _G.ZenSea_tweenShrine = vOn end })
+    tbl.SeaEvent:AddToggle({ Name = "Auto Collect Azure Ember", Default = false, Callback = function(vOn) _G.ZenSea_Collect_Ember = vOn end })
+    tbl.SeaEvent:AddToggle({ Name = "Auto Trade Azure Ember", Default = false, Callback = function(vOn) _G.ZenSea_Trade_Ember = vOn end })
+    tbl.SeaEvent:AddButton({
+        Name = "Trade Items Azure",
+        Callback = function()
+            pcall(function() replicated.Modules.Net:FindFirstChild("RF/KitsuneStatuePray"):InvokeServer() end)
+        end,
+    })
+    tbl.SeaEvent:AddButton({
+        Name = "Talk with kitsune statue",
+        Callback = function()
+            pcall(function() replicated.Modules.Net:FindFirstChild("RE/TouchKitsuneStatue"):FireServer() end)
+        end,
+    })
+
+    tbl.SeaEvent:AddSection("Frozen Dimension Event")
+    local pFrozenEv = tbl.SeaEvent:AddParagraph("FrozenDimension Status", "")
+    task.spawn(function()
+        while task.wait(0.2) do
+            pcall(function()
+                local loc = workspace:FindFirstChild("_WorldOrigin") and workspace._WorldOrigin:FindFirstChild("Locations")
+                pFrozenEv:SetDesc("Frozen Dimension : " .. ((loc and loc:FindFirstChild("Frozen Dimension")) and "True" or "False"))
+            end)
+        end
+    end)
+
+    local pSpy = tbl.SeaEvent:AddParagraph("Spy Status", "")
+    task.spawn(function()
+        while task.wait(0.2) do
+            pcall(function()
+                local num = string.match(replicated.Remotes.CommF_:InvokeServer("InfoLeviathan", "1"), "%d+")
+                if num then
+                    pSpy:SetDesc(tonumber(num) == 5 and "Spy Leviathan : Already Done!!" or ("Spy Leviathan : " .. tostring(num)))
+                end
+            end)
+        end
+    end)
+
+    tbl.SeaEvent:AddButton({
+        Name = "Buy Spy",
+        Callback = function()
+            pcall(function() ReplicatedStorage.Remotes.CommF_:InvokeServer("InfoLeviathan", "2") end)
+        end,
+    })
+    tbl.SeaEvent:AddToggle({ Name = "Auto Teleport Frozen Dimension", Default = false, Callback = function(vOn) _G.ZenSea_FrozenTP = vOn end })
+    tbl.SeaEvent:AddToggle({ Name = "Auto Drive To Hydra Island", Default = false, Callback = function(vOn) _G.ZenSea_SailBoat_Hydra = vOn end })
+    tbl.SeaEvent:AddToggle({ Name = "Auto Attack Leviathan", Default = false, Callback = function(vOn) _G.ZenSea_Leviathan1 = vOn end })
+
+    -- ===== ESP Section =====
+    local Number = Number or ""
+    tbl.Esp:AddSection("Esp")
+    tbl.Esp:AddToggle({
+        Name = "Esp Berry",
+        Default = false,
+        Callback = function(arg)
+            BerryEsp = arg
+            if arg then
+                task.spawn(function()
+                    while BerryEsp do
+                        if berriesEsp then pcall(berriesEsp) end
+                        task.wait()
+                    end
+                end)
+            else
+                for _, child in ipairs(workspace:GetChildren()) do
+                    if child:IsA("Part") and child.Name:match("BerryEspPart_.*") then child:Destroy() end
+                end
+            end
+        end,
+    })
+    tbl.Esp:AddToggle({
+        Name = "Esp Player",
+        Default = false,
+        Callback = function(arg)
+            PlayerEsp = arg
+            if arg then
+                task.spawn(function()
+                    while PlayerEsp do
+                        if EspPly then pcall(EspPly) end
+                        task.wait()
+                    end
+                end)
+            else
+                for _, p in ipairs(Players:GetChildren()) do
+                    pcall(function()
+                        if not isnil(p.Character) and not isnil(p.Character:FindFirstChild("Head")) and p.Character.Head:FindFirstChild("NameEsp" .. Number) then
+                            p.Character.Head:FindFirstChild("NameEsp" .. Number):Destroy()
+                        end
+                    end)
+                end
+            end
+        end,
+    })
+    tbl.Esp:AddToggle({
+        Name = "Esp Chest",
+        Default = false,
+        Callback = function(arg)
+            ChestESP = arg
+            if arg then
+                task.spawn(function()
+                    while ChestESP do
+                        if ChestEsp then pcall(ChestEsp) end
+                        task.wait()
+                    end
+                end)
+            else
+                for _, tag in ipairs(CollectionService:GetTagged("_ChestTagged")) do
+                    local att = tag:FindFirstChild("ChestEspAttachment")
+                    if att then att:Destroy() end
+                end
+            end
+        end,
+    })
+    tbl.Esp:AddToggle({
+        Name = "Esp Fruit",
+        Default = false,
+        Callback = function(arg)
+            DevilFruitESP = arg
+            if arg then
+                task.spawn(function()
+                    while DevilFruitESP do
+                        if DevEsp then pcall(DevEsp) end
+                        task.wait()
+                    end
+                end)
+            else
+                for _, child in ipairs(workspace:GetChildren()) do
+                    pcall(function()
+                        if child:FindFirstChild("Handle") and child.Handle:FindFirstChild("NameEsp" .. Number) then
+                            child.Handle:FindFirstChild("NameEsp" .. Number):Destroy()
+                        end
+                    end)
+                end
+            end
+        end,
+    })
+    tbl.Esp:AddToggle({
+        Name = "Esp Island",
+        Default = false,
+        Callback = function(arg)
+            IslandESP = arg
+            if arg then
+                task.spawn(function()
+                    while IslandESP do
+                        if LocationEsp then pcall(LocationEsp) end
+                        task.wait()
+                    end
+                end)
+            else
+                local loc = workspace:FindFirstChild("_WorldOrigin") and workspace._WorldOrigin:FindFirstChild("Locations")
+                if loc then
+                    for _, child in ipairs(loc:GetChildren()) do
+                        pcall(function()
+                            if child:FindFirstChild("NameEsp") then child.NameEsp:Destroy() end
+                        end)
+                    end
+                end
+            end
+        end,
+    })
+    tbl.Esp:AddToggle({
+        Name = "Esp Flower",
+        Default = false,
+        Callback = function(arg)
+            FlowerESP = arg
+            if arg then
+                task.spawn(function()
+                    while FlowerESP do
+                        if flowerEsp then pcall(flowerEsp) end
+                        task.wait()
+                    end
+                end)
+            else
+                for _, child in ipairs(workspace:GetChildren()) do
+                    pcall(function()
+                        if (child.Name == "Flower2" or child.Name == "Flower1") and child:FindFirstChild("NameEsp" .. Number) then
+                            child:FindFirstChild("NameEsp" .. Number):Destroy()
+                        end
+                    end)
+                end
+            end
+        end,
+    })
+    tbl.Esp:AddToggle({
+        Name = "Esp Legendary Sword",
+        Default = false,
+        Callback = function(arg)
+            LegenS = arg
+            if arg then
+                task.spawn(function()
+                    while LegenS do
+                        if LegenSword then pcall(LegenSword) end
+                        task.wait()
+                    end
+                end)
+            elseif workspace:FindFirstChild("Lgd") then
+                workspace.Lgd:Destroy()
+            end
+        end,
+    })
+    tbl.Esp:AddToggle({
+        Name = "Esp Haki Color",
+        Default = false,
+        Callback = function(arg)
+            ColorEsp = arg
+            if arg then
+                task.spawn(function()
+                    while ColorEsp do
+                        if HakiClorEsp then pcall(HakiClorEsp) end
+                        task.wait()
+                    end
+                end)
+            elseif workspace:FindFirstChild("Gay") then
+                workspace.Gay:Destroy()
+            end
+        end,
+    })
+    tbl.Esp:AddToggle({
+        Name = "Esp Gear",
+        Default = false,
+        Callback = function(arg)
+            ESPGear = arg
+            if arg then
+                task.spawn(function()
+                    while ESPGear do
+                        if gearEsp then pcall(gearEsp) end
+                        task.wait()
+                    end
+                end)
+            else
+                local mystic = workspace.Map:FindFirstChild("MysticIsland")
+                if mystic then
+                    for _, desc in ipairs(mystic:GetDescendants()) do
+                        pcall(function()
+                            if desc:FindFirstChild("NameEsp") then desc.NameEsp:Destroy() end
+                        end)
+                    end
+                end
+            end
+        end,
+    })
+    tbl.Esp:AddToggle({
+        Name = "Esp SeaEvent Island",
+        Default = false,
+        Callback = function(arg)
+            EspEventIsland = arg
+            if arg then
+                task.spawn(function()
+                    while EspEventIsland do
+                        if EventIslandEsp then pcall(EventIslandEsp) end
+                        task.wait()
+                    end
+                end)
+            else
+                local loc = workspace:FindFirstChild("_WorldOrigin") and workspace._WorldOrigin:FindFirstChild("Locations")
+                if loc then
+                    for _, child in ipairs(loc:GetChildren()) do
+                        pcall(function()
+                            if child:FindFirstChild("NameEsp") then child.NameEsp:Destroy() end
+                        end)
+                    end
+                end
+            end
+        end,
+    })
+    tbl.Esp:AddToggle({
+        Name = "Esp Advanced Dealer",
+        Default = false,
+        Callback = function(arg)
+            advanEsp = arg
+            if arg then
+                task.spawn(function()
+                    while advanEsp do
+                        if AdvanFruitEsp then pcall(AdvanFruitEsp) end
+                        task.wait()
+                    end
+                end)
+            elseif workspace:FindFirstChild("Adv") then
+                workspace.Adv:Destroy()
+            end
+        end,
+    })
+
+    -- ===== Raids & Fruits Tab =====
+    tbl.Raids:AddSection("Fruits Options")
+    local pStock = tbl.Raids:AddParagraph("Stock Fruit", "Loading...")
+    task.spawn(function()
+        while task.wait(60) do
+            pcall(function() pStock:SetDesc(getFruitStock()) end)
+        end
+    end)
+    pcall(function() pStock:SetDesc(getFruitStock()) end)
+
+    tbl.Raids:AddToggle({
+        Name = "Auto Random Fruit",
+        Default = false,
+        Callback = function(randomAuto)
+            _G.Random_Auto = randomAuto
+            _G.RandomFruitCooldown = nil
+        end,
+    })
+    tbl.Raids:AddToggle({ Name = "Auto Drop Fruit", Default = false, Callback = function(vOn) _G.DropFruit = vOn end })
+    tbl.Raids:AddToggle({ Name = "Auto Store Fruit", Default = false, Callback = function(vOn) _G.StoreF = vOn end })
+    tbl.Raids:AddToggle({ Name = "Auto Tween to Fruit", Default = false, Callback = function(vOn) _G.TwFruits = vOn end })
+    tbl.Raids:AddToggle({ Name = "Auto Collect Fruit", Default = false, Callback = function(vOn) _G.InstanceF = vOn end })
+
+    tbl.Raids:AddDropdown({
+        Name = "Select Fruit Shop",
+        Options = {
+            "Rocket-Rocket", "Spin-Spin", "Blade-Blade", "Spring-Spring", "Bomb-Bomb", "Smoke-Smoke",
+            "Spike-Spike", "Flame-Flame", "Ice-Ice", "Sand-Sand", "Dark-Dark", "Eagle-Eagle",
+            "Diamond-Diamond", "Light-Light", "Rubber-Rubber", "Ghost-Ghost", "Magma-Magma",
+            "Quake-Quake", "Buddha-Buddha", "Love-Love", "Creation-Creation", "Spider-Spider",
+            "Sound-Sound", "Phoenix-Phoenix", "Portal-Portal", "Lightning-Lightning", "Pain-Pain",
+            "Blizzard-Blizzard", "Gravity-Gravity", "T-Rex-T-Rex", "Mammoth-Mammoth", "Dough-Dough",
+            "Shadow-Shadow", "Venom-Venom", "Gas-Gas", "Control-Control", "Spirit-Spirit",
+            "Leopard-Leopard", "Yeti-Yeti", "Kitsune-Kitsune", "Dragon-Dragon",
+        },
+        Callback = function(selectFruit) env.SelectFruit = selectFruit end,
+    })
+    tbl.Raids:AddToggle({ Name = "Auto Buy Fruit Shop", Default = false, Callback = function(vOn) env.AutoBuyFruitSniper = vOn end })
+
+    tbl.Raids:AddSection("Dungeon Event / Raiding")
+    DungeonTables = {
+        "Flame", "Ice", "Quake", "Light", "Dark", "String",
+        "Rumble", "Magma", "Human: Buddha", "Sand", "Bird: Phoenix", "Dough",
+    }
+    tbl.Raids:AddDropdown({ Name = "Select Chip", Options = DungeonTables, Callback = function(selectChip) _G.SelectChip = selectChip end })
+    tbl.Raids:AddToggle({ Name = "Auto Select Dungeon Chip", Default = false, Callback = function(vOn) _G.AutoSelectDungeon = vOn end })
+    tbl.Raids:AddToggle({ Name = "Get Fruit In Inventory Below 1M", Default = false, Callback = function(vOn) env.AutoGetFruit = vOn end })
+    tbl.Raids:AddButton({
+        Name = "Buy Dungeon Chips [Beli]",
+        Callback = function()
+            pcall(function()
+                if not GetBP("Special Microchip") then
+                    replicated.Remotes.CommF_:InvokeServer("RaidsNpc", "Select", _G.SelectChip)
+                end
+            end)
+        end,
+    })
+    tbl.Raids:AddButton({
+        Name = "Buy Dungeon Chips [Devil Fruit]",
+        Callback = function()
+            pcall(function()
+                if GetBP("Special Microchip") then return end
+                local fruits = replicated:WaitForChild("Remotes").CommF_:InvokeServer("GetFruits")
+                if type(fruits) ~= "table" then return end
+                for _, item in pairs(fruits) do
+                    if type(item) == "table" and tonumber(item.Price) and item.Price <= 490000 then
+                        for _ in pairs(DungeonTables) do
+                            if not GetBP("Special Microchip") then
+                                replicated.Remotes.CommF_:InvokeServer("LoadFruit", tostring(item.Name))
+                                replicated.Remotes.CommF_:InvokeServer("RaidsNpc", "Select", _G.SelectChip)
+                            end
+                        end
+                    end
+                end
+            end)
+        end,
+    })
+    tbl.Raids:AddToggle({ Name = "Auto Buy Chip [Beli]", Default = false, Callback = function(vOn) _G.AutoChipBeli = vOn end })
+    tbl.Raids:AddToggle({ Name = "Auto Buy Chip [Devil Fruit]", Default = false, Callback = function(vOn) _G.AutoChipFruit = vOn end })
+    tbl.Raids:AddToggle({ Name = "Auto Start Raid", Default = false, Callback = function(vOn) _G.Auto_StartRaid = vOn end })
+    tbl.Raids:AddToggle({ Name = "Auto Raid + Next Island", Default = false, Callback = function(vOn) _G.Raiding = vOn end })
+    tbl.Raids:AddToggle({ Name = "Kill Aura (Island 4 & 5)", Default = false, Callback = function(vOn) _G.KillAuraRaid = vOn end })
+    tbl.Raids:AddToggle({ Name = "Auto Awakening", Default = false, Callback = function(vOn) _G.Auto_Awakener = vOn end })
+    tbl.Raids:AddToggle({
+        Name = "Auto Teleport To Lab",
+        Default = false,
+        Callback = function(tpLab)
+            _G.TpLab = tpLab
+            task.spawn(function()
+                while _G.TpLab do
+                    if World2 then _tp(CFrame.new(-6438.73535, 250.645355, -4501.50684))
+                    elseif World3 then _tp(CFrame.new(-5046, 314, -2960)) end
+                    task.wait()
+                end
+            end)
+        end,
+    })
+
+    tbl.Raids:AddSection("Items Law/Order Sword")
+    tbl.Raids:AddButton({
+        Name = "Buy Microchip Law",
+        Callback = function()
+            pcall(function() replicated.Remotes.CommF_:InvokeServer("BlackbeardReward", "Microchip", "2") end)
+        end,
+    })
+    tbl.Raids:AddButton({
+        Name = "Start Law Raids",
+        Callback = function()
+            pcall(function()
+                fireclickdetector(workspace.Map.CircleIsland.RaidSummon.Button.Main.ClickDetector)
+            end)
+        end,
+    })
+    tbl.Raids:AddToggle({ Name = "Auto Buy Microchip Law", Default = false, Callback = function(vOn) env.AutoBuyMicrochipLaw = vOn end })
+    tbl.Raids:AddToggle({ Name = "Auto Start Law Raids", Default = false, Callback = function(vOn) env.AutoStartLawRaids = vOn end })
+    tbl.Raids:AddToggle({ Name = "Auto Kill Law", Default = false, Callback = function(vOn) _G.AutoLawKak = vOn end })
+
+    tbl.Raids:AddSection("Raids Dungeons")
+    tbl.Raids:AddToggle({ Name = "Auto Farm Dungeon", Default = false, Callback = function(vOn) _G.AutoFarmDungeon = vOn end })
+    tbl.Raids:AddToggle({ Name = "TP Exit (1)", Default = false, Callback = function(vOn) _G.TPFloor1 = vOn end })
+    tbl.Raids:AddToggle({ Name = "TP Exit (2)", Default = false, Callback = function(vOn) _G.TPFloor2 = vOn end })
+    tbl.Raids:AddToggle({ Name = "TP Exit (3)", Default = false, Callback = function(vOn) _G.TPFloor3 = vOn end })
+    tbl.Raids:AddToggle({ Name = "TP Exit (4)", Default = false, Callback = function(vOn) _G.TPFloor4 = vOn end })
+
+    -- ===== Combat / LocalPlayer Tab =====
+    tbl.Combat:AddSection("Combat / AimBot")
+    local pPlayersCount = tbl.Combat:AddParagraph("All Players On Server", "")
+    task.spawn(function()
+        while task.wait(Sec or 1) do
+            pcall(function()
+                local n = #Players:GetPlayers()
+                pPlayersCount:SetDesc(n == 12 and ("All Players : " .. n .. " / 12 [Max]") or ("All Players : " .. n .. " / 12"))
+            end)
+        end
+    end)
+
+    local pAimStatus = tbl.Combat:AddParagraph("Aimbot Status", "")
+    local function Checking_AimStatus()
+        if _G.AimCam then return "Aimbot Camera" end
+        if not _G.AimbotGun then return "" end
+        return "Aimbot Guns"
+    end
+    task.spawn(function()
+        while task.wait(0.2) do
+            pcall(function()
+                if _G.AimMethod then
+                    if not _G.AimCam and not _G.AimbotGun then
+                        pAimStatus:SetDesc("Aimbot - Skills : True")
+                    else
+                        pAimStatus:SetDesc("Aimbot - " .. Checking_AimStatus() .. " : True")
+                    end
+                else
+                    pAimStatus:SetDesc("Aimbot - Skills : False")
+                end
+            end)
+        end
+    end)
+
+    tbl.Combat:AddDropdown({ Name = "Select Players", Options = PlrList, Callback = function(playersList) _G.PlayersList = playersList end })
+    tbl.Combat:AddToggle({ Name = "Teleport To Select Players", Default = false, Callback = function(vOn) _G.TpPly = vOn end })
+    tbl.Combat:AddToggle({ Name = "Spectate Select Players", Default = false, Callback = function(vOn) SpectatePlys = vOn end })
+    tbl.Combat:AddDropdown({ Name = "Select Aim Method", Options = { "Aim Player", "Nearest Aim" }, Callback = function(arg) ABmethod = arg end })
+    tbl.Combat:AddToggle({ Name = "Aimbot Method Skills", Default = false, Callback = function(vOn) _G.AimMethod = vOn end })
+    tbl.Combat:AddToggle({ Name = "Aimbot Camera Closet Players", Default = false, Callback = function(vOn) _G.AimCam = vOn end })
+
+    tbl.Combat:AddSection("Quests Players")
+    tbl.Combat:AddButton({
+        Name = "Get player quests",
+        Callback = function()
+            pcall(function() ReplicatedStorage.Remotes.CommF_:InvokeServer("PlayerHunter") end)
+        end,
+    })
+    tbl.Combat:AddToggle({ Name = "Auto Get PlayerQuest", Default = false, Callback = function(vOn) _G.AutoReceivePlayerQuest = vOn end })
+    tbl.Combat:AddToggle({
+        Name = "Auto Kill Player Quest",
+        Default = false,
+        Callback = function(autoPlayerHunter)
+            _G.AutoPlayerHunter = autoPlayerHunter
+            if not autoPlayerHunter then Useskill = false end
+        end,
+    })
+    tbl.Combat:AddToggle({ Name = "Auto Enable PvP", Default = false, Callback = function(vOn) _G.AutoPvP = vOn end })
+    tbl.Combat:AddToggle({ Name = "Auto Safe Mode", Default = false, Callback = function(vOn) _G.SafeMode = vOn end })
+
+    tbl.Combat:AddSection("LocalPlayer Settings")
+    tbl.Combat:AddToggle({ Name = "Enable Fly", Default = false, Callback = function(arg) if toggleFly then pcall(toggleFly, arg) end end })
+    tbl.Combat:AddSlider({ Name = "Speed Fly Mode", Min = 10, Max = 200, Default = 50, Callback = function(arg) if updateFlySpeed then pcall(updateFlySpeed, arg) end end })
+    tbl.Combat:AddToggle({ Name = "Dash No Cooldown", Default = false, Callback = function(vOn) env.DodgeNoCD = vOn end })
+    tbl.Combat:AddToggle({ Name = "Instance Mink V3 [ INF ]", Default = false, Callback = function(vOn) InfAblities = vOn end })
+    tbl.Combat:AddToggle({
+        Name = "Instance Energy [ INF ]",
+        Default = false,
+        Callback = function(arg)
+            infEnergy = arg
+            if arg and getInfinity_Ability then pcall(getInfinity_Ability, "Energy", infEnergy) end
+        end,
+    })
+    tbl.Combat:AddToggle({
+        Name = "Instance Soru [ INF ]",
+        Default = false,
+        Callback = function(infSoru)
+            _G.InfSoru = infSoru
+            if infSoru and getInfinity_Ability then pcall(getInfinity_Ability, "Soru", _G.InfSoru) end
+        end,
+    })
+    tbl.Combat:AddToggle({
+        Name = "Instance Observation Range [ INF ]",
+        Default = false,
+        Callback = function(infiniteObRange)
+            _G.InfiniteObRange = infiniteObRange
+            if infiniteObRange and getInfinity_Ability then pcall(getInfinity_Ability, "Observation", _G.InfiniteObRange) end
+        end,
+    })
+    tbl.Combat:AddToggle({ Name = "Ignore Same Teams", Default = false, Callback = function(vOn) _G.NoAimTeam = vOn end })
+    tbl.Combat:AddToggle({ Name = "Accept Allies", Default = false, Callback = function(vOn) _G.AcceptAlly = vOn end })
+
+    -- ===== Travel Tab =====
+    tbl.Travel:AddSection("Travel - Worlds")
+    tbl.Travel:AddButton({ Name = "Travel East Blue (World 1)", Callback = function() pcall(function() replicated.Remotes.CommF_:InvokeServer("TravelMain") end) end })
+    tbl.Travel:AddButton({ Name = "Travel Dressrosa (World 2)", Callback = function() pcall(function() replicated.Remotes.CommF_:InvokeServer("TravelDressrosa") end) end })
+    tbl.Travel:AddButton({ Name = "Travel Zou (World 3)", Callback = function() pcall(function() replicated.Remotes.CommF_:InvokeServer("TravelZou") end) end })
+
+    tbl.Travel:AddSection("Travel - Island")
+    Location = {}
+    local locFolder = workspace:FindFirstChild("_WorldOrigin") and workspace._WorldOrigin:FindFirstChild("Locations")
+    if locFolder then
+        for _, child in ipairs(locFolder:GetChildren()) do
+            table.insert(Location, child.Name)
+        end
+    end
+    tbl.Travel:AddDropdown({ Name = "Select Travelling", Options = Location, Callback = function(island) _G.Island = island end })
+    tbl.Travel:AddToggle({
+        Name = "Auto Travel",
+        Default = false,
+        Callback = function(teleport)
+            _G.Teleport = teleport
+            if not teleport or not locFolder then return end
+            task.spawn(function()
+                while _G.Teleport do
+                    for _, child in ipairs(locFolder:GetChildren()) do
+                        if not _G.Teleport then break end
+                        if child.Name == _G.Island then
+                            local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+                            repeat
+                                task.wait()
+                                _tp(child.CFrame * CFrame.new(0, 30, 0))
+                            until not _G.Teleport or not root or (root.Position - child.Position).Magnitude < 35
+                        end
+                    end
+                    task.wait(0.2)
+                end
+            end)
+        end,
+    })
+
+    tbl.Travel:AddSection("Travel - Portal")
+    local Location_Portal = {}
+    if World1 then
+        Location_Portal = { "Sky", "UnderWater" }
+    elseif World2 then
+        Location_Portal = { "SwanRoom", "Cursed Ship" }
+    else
+        Location_Portal = { "Castle On The Sea", "Mansion Cafe", "Hydra Teleport", "Canvendish Room", "Temple of Time" }
+    end
+    tbl.Travel:AddDropdown({ Name = "Select Portal", Options = Location_Portal, Callback = function(islandPt) _G.Island_PT = islandPt end })
+    tbl.Travel:AddButton({
+        Name = "requestEntrance",
+        Callback = function()
+            pcall(function()
+                local mapPos = {
+                    Sky = Vector3.new(-7894, 5547, -380),
+                    UnderWater = Vector3.new(61163, 11, 1819),
+                    SwanRoom = Vector3.new(2285, 15, 905),
+                    ["Cursed Ship"] = Vector3.new(923, 126, 32852),
+                    ["Castle On The Sea"] = Vector3.new(-5097.93164, 316.447021, -3142.66602),
+                    ["Mansion Cafe"] = Vector3.new(-12471.169921875, 374.94024658203, -7551.677734375),
+                    ["Hydra Teleport"] = Vector3.new(5643.45263671875, 1013.0858154296875, -340.51025390625),
+                    ["Canvendish Room"] = Vector3.new(5314.54638671875, 22.562219619750977, -127.06755065917969),
+                    ["Temple of Time"] = Vector3.new(28310.0234, 14895.1123, 109.456741),
+                }
+                local targetVec = mapPos[_G.Island_PT]
+                if targetVec then
+                    replicated.Remotes.CommF_:InvokeServer("requestEntrance", targetVec)
+                end
+            end)
+        end,
+    })
+
+    tbl.Travel:AddSection("Travel - NPCs")
+    if replicated:FindFirstChild("NPCs") then
+        for _, child in ipairs(replicated.NPCs:GetChildren()) do
+            table.insert(NPCList, child.Name)
+        end
+    end
+    tbl.Travel:AddDropdown({ Name = "Select NPCs", Options = NPCList, Callback = function(arg) NPClist = arg end })
+    tbl.Travel:AddToggle({ Name = "Auto Tween to NPC", Default = false, Callback = function(vOn) _G.TPNpc = vOn end })
+
+    -- ===== Shop Tab =====
+    tbl.Shop:AddSection("Shop Options")
+    for _, haki in ipairs({ "Buso", "Geppo", "Soru" }) do
+        tbl.Shop:AddButton({
+            Name = "Buy " .. haki,
+            Callback = function() pcall(function() replicated.Remotes.CommF_:InvokeServer("BuyHaki", haki) end) end,
+        })
+    end
+    tbl.Shop:AddButton({
+        Name = "Buy Ken",
+        Callback = function() pcall(function() replicated.Remotes.CommF_:InvokeServer("KenTalk", "Buy") end) end,
+    })
+
+    tbl.Shop:AddSection("Fighting - Style")
+    local fightingRemotes = {
+        ["Buy Black Leg"] = { "BuyBlackLeg" },
+        ["Buy Electro"] = { "BuyElectro" },
+        ["Buy Fishman Karate"] = { "BuyFishmanKarate" },
+        ["Buy DragonClaw"] = { "BlackbeardReward", "DragonClaw", "2" },
+        ["Buy Superhuman"] = { "BuySuperhuman" },
+        ["Buy Death Step"] = { "BuyDeathStep" },
+        ["Buy Sharkman Karate"] = { "BuySharkmanKarate" },
+        ["Buy ElectricClaw"] = { "BuyElectricClaw" },
+        ["Buy DragonTalon"] = { "BuyDragonTalon" },
+        ["Buy Godhuman"] = { "BuyGodhuman" },
+        ["Buy SanguineArt"] = { "BuySanguineArt" },
+    }
+    for label, args in pairs(fightingRemotes) do
+        tbl.Shop:AddButton({
+            Name = label,
+            Callback = function()
+                pcall(function() replicated.Remotes.CommF_:InvokeServer(table.unpack(args)) end)
+            end,
+        })
+    end
+
+    tbl.Shop:AddSection("Accessory")
+    tbl.Shop:AddButton({ Name = "Buy Tomoe Ring", Callback = function() pcall(function() replicated.Remotes.CommF_:InvokeServer("BuyItem", "Tomoe Ring") end) end })
+    tbl.Shop:AddButton({ Name = "Buy Black Cape", Callback = function() pcall(function() replicated.Remotes.CommF_:InvokeServer("BuyItem", "Black Cape") end) end })
+    tbl.Shop:AddButton({ Name = "Buy Swordsman Hat", Callback = function() pcall(function() replicated.Remotes.CommF_:InvokeServer("BuyItem", "Swordsman Hat") end) end })
+    tbl.Shop:AddButton({ Name = "Buy Bizarre Rifle", Callback = function() pcall(function() replicated.Remotes.CommF_:InvokeServer("Ectoplasm", "Buy", 1) end) end })
+    tbl.Shop:AddButton({ Name = "Buy Ghoul Mask", Callback = function() pcall(function() replicated.Remotes.CommF_:InvokeServer("Ectoplasm", "Buy", 2) end) end })
+
+    tbl.Shop:AddSection("Weapon World1")
+    for _, wpName in ipairs({
+        "Cutlass", "Katana", "Iron Mace", "Duel Katana", "Triple Katana", "Pipe",
+        "Dual-Headed Blade", "Bisento", "Soul Cane", "Slingshot", "Musket",
+        "Dual Flintlock", "Flintlock", "Refined Flintlock", "Cannon",
+    }) do
+        tbl.Shop:AddButton({
+            Name = "Buy " .. wpName,
+            Callback = function() pcall(function() replicated.Remotes.CommF_:InvokeServer("BuyItem", wpName) end) end,
+        })
+    end
+    tbl.Shop:AddButton({ Name = "Buy Kabucha", Callback = function() pcall(function() replicated.Remotes.CommF_:InvokeServer("BlackbeardReward", "Slingshot", "2") end) end })
+
+    tbl.Shop:AddSection("Fragments shop")
+    tbl.Shop:AddButton({ Name = "Buy Refund Stats", Callback = function() pcall(function() replicated.Remotes.CommF_:InvokeServer("BlackbeardReward", "Refund", "2") end) end })
+    tbl.Shop:AddButton({ Name = "Buy Reroll Race", Callback = function() pcall(function() replicated.Remotes.CommF_:InvokeServer("BlackbeardReward", "Reroll", "2") end) end })
+    tbl.Shop:AddButton({ Name = "Buy Ghoul Race", Callback = function() pcall(function() replicated.Remotes.CommF_:InvokeServer("Ectoplasm", " Change", 4) end) end })
+    tbl.Shop:AddButton({ Name = "Buy Cyborg Race (2.5k)", Callback = function() pcall(function() replicated.Remotes.CommF_:InvokeServer("CyborgTrainer", " Buy") end) end })
+    tbl.Shop:AddButton({
+        Name = "Buy Draco Race",
+        Callback = function()
+            pcall(function()
+                local targetPos = Vector3.new(5814.42724609375, 1208.3267822265625, 884.5785522460938)
+                _tp(CFrame.new(targetPos))
+                local char = plr.Character or plr.CharacterAdded:Wait()
+                repeat task.wait() until not char.Parent or (char.HumanoidRootPart.Position - targetPos).Magnitude < 2
+                ReplicatedStorage.Modules.Net:FindFirstChild("RF/InteractDragonQuest"):InvokeServer({ NPC = "Dragon Wizard", Command = "DragonRace" })
+            end)
+        end,
+    })
+
+    -- ===== Misc Tab =====
+    tbl.Misc:AddSection("Server - Function")
+    tbl.Misc:AddButton({
+        Name = "Redeem All Codes",
+        Callback = function()
+            local codes = {
+                "LIGHTNINGABUSE", "1LOSTADMIN", "ADMINFIGHT", "GIFTING_HOURS", "NOMOREHACK",
+                "BANEXPLOIT", "WildDares", "BossBuild", "GetPranked", "EARN_FRUITS",
+                "SUB2GAMERROBOT_RESET1", "KITT_RESET", "Bignews", "CHANDLER", "Fudd10",
+                "fudd10_v2", "Sub2UncleKizaru", "FIGHT4FRUIT", "kittgaming", "TRIPLEABUSE",
+                "Sub2CaptainMaui", "Sub2Fer999", "Enyu_is_Pro", "Magicbus", "JCWK",
+                "Starcodeheo", "Bluxxy", "SUB2GAMERROBOT_EXP1", "Sub2NoobMaster123",
+                "Sub2Daigrock", "Axiore", "TantaiGaming", "StrawHatMaine", "Sub2OfficialNoobie",
+                "TheGreatAce", "JULYUPDATE_RESET", "ADMINHACKED", "SEATROLLING", "24NOADMIN",
+                "ADMIN_TROLL", "NEWTROLL", "SECRET_ADMIN", "staffbattle", "NOEXPLOIT",
+                "NOOB2ADMIN", "CODESLIDE", "fruitconcepts", "krazydares",
+            }
+            local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+            local redeem = remotes and remotes:FindFirstChild("Redeem")
+            if not redeem then return end
+            for _, code in ipairs(codes) do
+                task.wait(0.05)
+                pcall(function()
+                    if redeem.InvokeServer then redeem:InvokeServer(code) else redeem:FireServer(code) end
+                end)
+            end
+        end,
+    })
+    tbl.Misc:AddButton({
+        Name = "Rejoin Server",
+        Callback = function() pcall(function() TeleportService:Teleport(game.PlaceId, plr) end) end,
+    })
+    tbl.Misc:AddButton({
+        Name = "Hop Server",
+        Callback = function()
+            task.spawn(function()
+                local ok, list = pcall(function()
+                    local body = game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100")
+                    return HttpService:JSONDecode(body).data
+                end)
+                if ok and type(list) == "table" then
+                    for _, srv in ipairs(list) do
+                        if srv.playing < srv.maxPlayers and srv.id ~= game.JobId then
+                            pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, srv.id, plr) end)
+                            break
+                        end
+                    end
+                end
+            end)
+        end,
+    })
+    tbl.Misc:AddButton({
+        Name = "Hop to Lowest Players",
+        Callback = function()
+            task.spawn(function()
+                local ok, list = pcall(function()
+                    local body = game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100")
+                    return HttpService:JSONDecode(body).data
+                end)
+                if ok and type(list) == "table" and list[1] then
+                    pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, list[1].id, plr) end)
+                end
+            end)
+        end,
+    })
+    tbl.Misc:AddButton({
+        Name = "Hop to Lowest Pings Server",
+        Callback = function()
+            task.spawn(function()
+                if type(fetchServersData) ~= "function" then return end
+                local list = fetchServersData(game.PlaceId, 100)
+                if type(list) ~= "table" or #list == 0 then return end
+                local best = list[1]
+                for _, srv in ipairs(list) do
+                    if (srv.ping or math.huge) < (best.ping or math.huge) and srv.playing < srv.maxPlayers then
+                        best = srv
+                    end
+                end
+                pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, best.id, plr) end)
+            end)
+        end,
+    })
+    tbl.Misc:AddTextBox({
+        Name = "Input Job Id",
+        Placeholder = "Job ID",
+        ClearOnFocus = true,
+        Callback = function(job) env.Job = job end,
+    })
+    tbl.Misc:AddButton({
+        Name = "Teleport [Job ID]",
+        Callback = function()
+            if env.Job and env.Job ~= "" then
+                pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, env.Job, plr) end)
+            end
+        end,
+    })
+    tbl.Misc:AddButton({
+        Name = "Copy JobID",
+        Callback = function()
+            if type(setclipboard) == "function" then pcall(setclipboard, tostring(game.JobId)) end
+        end,
+    })
+
+    tbl.Misc:AddSection("Player Gui / Others")
+    tbl.Misc:AddButton({
+        Name = "Open Awakenings Expert",
+        Callback = function()
+            pcall(function() plr.PlayerGui.Main.AwakeningToggler.Visible = true end)
+        end,
+    })
+    tbl.Misc:AddButton({
+        Name = "Open Title Selection",
+        Callback = function()
+            pcall(function()
+                replicated.Remotes.CommF_:InvokeServer("getTitles", true)
+                plr.PlayerGui.Main.Titles.Visible = true
+            end)
+        end,
+    })
+    tbl.Misc:AddToggle({
+        Name = "Disable Chat GUI",
+        Default = false,
+        Callback = function(rechat)
+            _G.Rechat = rechat
+            pcall(function() game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Chat, not rechat) end)
+        end,
+    })
+    tbl.Misc:AddToggle({
+        Name = "Disable Leader Board GUI",
+        Default = false,
+        Callback = function(arg)
+            ReLeader = arg
+            pcall(function() game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, not arg) end)
+        end,
+    })
+    tbl.Misc:AddButton({ Name = "Set Pirate Team", Callback = Pirates })
+    tbl.Misc:AddButton({ Name = "Set Marine Team", Callback = Marines })
+    tbl.Misc:AddToggle({ Name = "Unlock All Portals", Default = false, Callback = function(vOn) _G.PortalUnLock = vOn end })
+
+    tbl.Misc:AddSection("Graphics / Haki Stats")
+    HakiSt = { "State 0", "State 1", "State 2", "State 3", "State 4", "State 5" }
+    tbl.Misc:AddDropdown({ Name = "Select Haki States", Options = HakiSt, Callback = function(selectStateHaki) _G.SelectStateHaki = selectStateHaki end })
+    tbl.Misc:AddButton({
+        Name = "ChangeBusoStage",
+        Callback = function()
+            pcall(function()
+                local stageMap = { ["State 0"] = 0, ["State 1"] = 1, ["State 2"] = 2, ["State 3"] = 3, ["State 4"] = 4, ["State 5"] = 5 }
+                local s = stageMap[_G.SelectStateHaki]
+                if s ~= nil then replicated.Remotes.CommF_:InvokeServer("ChangeBusoStage", s) end
+            end)
+        end,
+    })
+
+    local rtxThread
+    tbl.Misc:AddToggle({
+        Name = "Turn on RTX Mode",
+        Default = false,
+        Callback = function(rtxMode)
+            _G.RTXMode = rtxMode
+            local oldAmb, oldBright, oldTop, oldFog = Lighting.Ambient, Lighting.Brightness, Lighting.ColorShift_Top, Lighting.FogEnd
+            local cc1 = Instance.new("ColorCorrectionEffect", Lighting)
+            local cc2 = Instance.new("ColorCorrectionEffect", Lighting)
+            if not rtxMode then
+                pcall(function() cc1:Destroy(); cc2:Destroy() end)
+                return
+            end
+            rtxThread = task.spawn(function()
+                while _G.RTXMode do
+                    pcall(function()
+                        Lighting.Ambient = Color3.fromRGB(33, 33, 33)
+                        Lighting.Brightness = 0.3
+                        cc1.Brightness = 0.176
+                        cc1.Contrast = 0.39
+                        cc1.TintColor = Color3.fromRGB(217, 145, 57)
+                        Lighting.FogEnd = 999
+                        local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+                        if hrp and not hrp:FindFirstChild("PointLight") then
+                            local pl = Instance.new("PointLight")
+                            pl.Range = 15
+                            pl.Color = Color3.fromRGB(217, 145, 57)
+                            pl.Parent = hrp
+                        end
+                    end)
+                    task.wait(0.1)
+                end
+                pcall(function()
+                    Lighting.Ambient = oldAmb
+                    Lighting.Brightness = oldBright
+                    Lighting.ColorShift_Top = oldTop
+                    Lighting.FogEnd = oldFog
+                    cc1:Destroy()
+                    cc2:Destroy()
+                    local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+                    local pl = hrp and hrp:FindFirstChild("PointLight")
+                    if pl then pl:Destroy() end
+                end)
+            end)
+        end,
+    })
+
+    tbl.Misc:AddButton({
+        Name = "Turn on Fast Mode",
+        Callback = function()
+            for _, desc in ipairs(workspace:GetDescendants()) do
+                if table.find(Past, desc.ClassName) and desc:IsA("BasePart") then
+                    desc.Material = Enum.Material.Plastic
+                end
+            end
+        end,
+    })
+    tbl.Misc:AddButton({ Name = "Turn on Low CPU", Callback = LowCpu })
+    tbl.Misc:AddButton({
+        Name = "Turn on increase Boats",
+        Callback = function()
+            local boats = workspace:FindFirstChild("Boats")
+            if not boats then return end
+            for _, desc in ipairs(boats:GetDescendants()) do
+                if table.find(ListSeaBoat, desc.Name) and desc:FindFirstChild("Owner") and tostring(desc.Owner.Value) == tostring(plr.Name) then
+                    local seat = desc:FindFirstChildWhichIsA("VehicleSeat")
+                    if seat then
+                        seat.MaxSpeed = 350
+                        seat.Torque = 0.2
+                        seat.TurnSpeed = 5
+                        seat.HeadsUpDisplay = true
+                    end
+                end
+            end
+        end,
+    })
+    tbl.Misc:AddButton({
+        Name = "Remove Sky Fog",
+        Callback = function()
+            for _, n in ipairs({ "LightingLayers", "SeaTerrorCC", "FantasySky" }) do
+                local obj = Lighting:FindFirstChild(n)
+                if obj then pcall(function() obj:Destroy() end) end
+            end
+        end,
+    })
+
+    tbl.Misc:AddSection("Configure - God")
+    tbl.Misc:AddButton({
+        Name = "Rain Fruits (Client)",
+        Callback = function()
+            pcall(function()
+                local pack = game:GetObjects("rbxassetid://14759368201")[1]
+                if not pack then return end
+                for _, child in ipairs(pack:GetChildren()) do
+                    child.Parent = workspace.Map
+                    if child.PrimaryPart and plr.Character and plr.Character.PrimaryPart then
+                        child:MoveTo(plr.Character.PrimaryPart.Position + Vector3.new(math.random(-50, 50), 100, math.random(-50, 50)))
+                    end
+                    if child:FindFirstChild("Fruit") and child.Fruit:FindFirstChild("AnimationController") and child.Fruit:FindFirstChild("Idle") then
+                        child.Fruit.AnimationController:LoadAnimation(child.Fruit.Idle):Play()
+                    end
+                    if child:FindFirstChild("Handle") then
+                        child.Handle.Touched:Connect(function(hit)
+                            if plr.Character and hit.Parent == plr.Character then
+                                child.Parent = plr.Backpack
+                                local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+                                if hum then hum:EquipTool(child) end
+                            end
+                        end)
+                    end
+                end
+            end)
+        end,
+    })
+    tbl.Misc:AddToggle({
+        Name = "Turn on Full Bright",
+        Default = false,
+        Callback = function(arg)
+            bright = arg
+            if arg then
+                Lighting.Ambient = Color3.new(1, 1, 1)
+                Lighting.ColorShift_Bottom = Color3.new(1, 1, 1)
+                Lighting.ColorShift_Top = Color3.new(1, 1, 1)
+            else
+                Lighting.Ambient = Color3.new(0, 0, 0)
+                Lighting.ColorShift_Bottom = Color3.new(0, 0, 0)
+                Lighting.ColorShift_Top = Color3.new(0, 0, 0)
+            end
+        end,
+    })
+    tbl.Misc:AddDropdown({ Name = "Select Time", Options = { "Day", "Night" }, Default = "Day", Callback = function(selectDN) _G.SelectDN = selectDN end })
+    tbl.Misc:AddToggle({ Name = "Turn on Time", Default = false, Callback = function(daylightN) _G.daylightN = daylightN end })
+    tbl.Misc:AddToggle({
+        Name = "Turn on Walk on Water",
+        Default = true,
+        Callback = function(walkWaterPart)
+            _G.WalkWater_Part = walkWaterPart
+            local water = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("WaterBase-Plane")
+            if water then
+                water.Size = walkWaterPart and Vector3.new(1000, 112, 1000) or Vector3.new(1000, 80, 1000)
+            end
+        end,
+    })
+    tbl.Misc:AddToggle({ Name = "Turn on Ice Walk", Default = false, Callback = function(walkWater_) _G.WalkWater = walkWater_ end })
+end
+
+-- =========================================================================
+-- ===== BUILT-IN CURSED DUAL KATANA (CDK), YAMA & TUSHITA ENGINE v2 =====
+-- =========================================================================
+do
+    local CommF = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_")
+    if _G.ZenCDK_AutoHop == nil then _G.ZenCDK_AutoHop = true end
+
+    local CDKState = {
+        Busy = false,
+        BodyVel = nil,
+        NoClipConn = nil,
+        LastHop = 0,
+        Visited = { [tostring(game.JobId)] = tick() },
+        WaitStart = nil,
+        WaitTag = "",
+    }
+
+    local function setNoclipAndFloat(active)
+        local char = plr.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if active then
+            if hrp then
+                local bv = hrp:FindFirstChild("CDK_FloatBV")
+                if not bv then
+                    bv = Instance.new("BodyVelocity")
+                    bv.Name = "CDK_FloatBV"
+                    bv.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+                    bv.Velocity = Vector3.zero
+                    bv.Parent = hrp
+                end
+                CDKState.BodyVel = bv
+            end
+            if not CDKState.NoClipConn then
+                CDKState.NoClipConn = RunService.Stepped:Connect(function()
+                    local c = plr.Character
+                    if c then
+                        for _, part in ipairs(c:GetDescendants()) do
+                            if part:IsA("BasePart") and part.CanCollide then
+                                part.CanCollide = false
+                            end
+                        end
+                    end
+                end)
+            end
+        else
+            if CDKState.NoClipConn then
+                pcall(function() CDKState.NoClipConn:Disconnect() end)
+                CDKState.NoClipConn = nil
+            end
+            if hrp then
+                local bv = hrp:FindFirstChild("CDK_FloatBV")
+                if bv then pcall(function() bv:Destroy() end) end
+                pcall(function()
+                    hrp.AssemblyLinearVelocity = Vector3.zero
+                    hrp.AssemblyAngularVelocity = Vector3.zero
+                end)
+            end
+            CDKState.BodyVel = nil
+        end
+    end
+
+    local function hopServerForCDK(reasonText)
+        if not _G.ZenCDK_AutoHop then return false end
+        if tick() - CDKState.LastHop < 8 then return false end
+        CDKState.LastHop = tick()
+        _G.ZenCDKState = (reasonText or "Đang đổi server...") .. " (Auto Hop)"
+
+        if type(env.ExecuteServerHop) == "function" then
+            pcall(function() env.ExecuteServerHop(true, 10) end)
+            return true
+        end
+
+        local ok, raw = pcall(function()
+            return game:HttpGet("https://games.roblox.com/v1/games/" .. tostring(game.PlaceId) .. "/servers/Public?sortOrder=Asc&limit=100")
+        end)
+        if ok and type(raw) == "string" then
+            local okJ, data = pcall(function() return HttpService:JSONDecode(raw) end)
+            if okJ and type(data) == "table" and type(data.data) == "table" then
+                for _, srv in ipairs(data.data) do
+                    local id = tostring(srv.id or "")
+                    local playing = tonumber(srv.playing) or 99
+                    local maxP = tonumber(srv.maxPlayers) or 12
+                    if id ~= "" and id ~= tostring(game.JobId) and not CDKState.Visited[id] and playing > 0 and playing < maxP then
+                        CDKState.Visited[id] = tick()
+                        pcall(function()
+                            TeleportService:TeleportToPlaceInstance(game.PlaceId, id, plr)
+                        end)
+                        return true
+                    end
+                end
+            end
+        end
+        return false
+    end
+
+    local function trackWaitAndHop(tag, timeoutSec, statusLabel)
+        if CDKState.WaitTag ~= tag then
+            CDKState.WaitTag = tag
+            CDKState.WaitStart = tick()
+        end
+        local elapsed = math.floor(tick() - (CDKState.WaitStart or tick()))
+        local rem = math.max(0, timeoutSec - elapsed)
+        if _G.ZenCDK_AutoHop then
+            _G.ZenCDKState = string.format("%s | Hop sau %ds", statusLabel, rem)
+            if elapsed >= timeoutSec then
+                CDKState.WaitStart = tick()
+                hopServerForCDK(statusLabel)
+            end
+        else
+            _G.ZenCDKState = statusLabel .. " (Bật Auto Hop để đổi SV)"
+        end
+    end
+
+    local function resetWaitTracker()
+        CDKState.WaitTag = ""
+        CDKState.WaitStart = nil
+    end
+
+    local function hasSword(name)
+        if GetWP(name) or GetBP(name) then return true end
+        local ok, inv = pcall(function() return CommF:InvokeServer("getInventory") end)
+        if ok and type(inv) == "table" then
+            for _, item in ipairs(inv) do
+                if type(item) == "table" and item.Name == name then
+                    return true
+                end
+            end
+        end
+        return false
+    end
+
+    local function loadAndEquipSword(name)
+        if not GetWP(name) and not GetBP(name) then
+            pcall(function() CommF:InvokeServer("LoadItem", name) end)
+            task.wait(0.25)
+        end
+        local tool = GetBP(name) or GetWP(name)
+        local char = plr.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if tool and hum and tool.Parent ~= char then
+            pcall(function() hum:EquipTool(tool) end)
+        end
+        return tool
+    end
+
+    local function equipCombatWeapon()
+        local wpType = _G.ChooseWP or "Melee"
+        local char = plr.Character
+        local bp = plr:FindFirstChild("Backpack")
+        if not char or not bp then return end
+        for _, tool in ipairs(char:GetChildren()) do
+            if tool:IsA("Tool") and tool.ToolTip == wpType then return end
+        end
+        for _, tool in ipairs(bp:GetChildren()) do
+            if tool:IsA("Tool") and tool.ToolTip == wpType then
+                local hum = char:FindFirstChildOfClass("Humanoid")
+                if hum then pcall(function() hum:EquipTool(tool) end) end
+                return
+            end
+        end
+    end
+
+    local PortalNodes = {
+        { pos = Vector3.new(-5097.9, 316.4, -3142.7) },   -- Castle on the Sea
+        { pos = Vector3.new(-12471.2, 374.9, -7551.7) }, -- Mansion
+        { pos = Vector3.new(5643.5, 1013.1, -340.5) },   -- Hydra
+    }
+
+    local function smartTweenTo(targetCF, stopFn)
+        local char = plr.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not hrp or not hum or hum.Health <= 0 then return false end
+        if hum.Sit then hum.Sit = false end
+
+        local dist = (hrp.Position - targetCF.Position).Magnitude
+        if dist <= 10 then
+            hrp.CFrame = targetCF
+            return true
+        end
+
+        if dist > 3200 then
+            local bestPortal, bestDist = nil, dist
+            for _, node in ipairs(PortalNodes) do
+                local d = (node.pos - targetCF.Position).Magnitude
+                if d + 1200 < bestDist then
+                    bestDist = d
+                    bestPortal = node.pos
+                end
+            end
+            if bestPortal then
+                pcall(function() CommF:InvokeServer("requestEntrance", bestPortal) end)
+                task.wait(0.35)
+                hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+                if not hrp then return false end
+                dist = (hrp.Position - targetCF.Position).Magnitude
+            end
+        end
+
+        setNoclipAndFloat(true)
+        local speed = 320
+        local tw = TweenService:Create(hrp, TweenInfo.new(math.max(dist / speed, 0.05), Enum.EasingStyle.Linear), { CFrame = targetCF })
+        tw:Play()
+
+        while tw.PlaybackState == Enum.PlaybackState.Playing do
+            if stopFn and not stopFn() then
+                tw:Cancel()
+                setNoclipAndFloat(false)
+                return false
+            end
+            local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+            local h = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+            if not root or not h or h.Health <= 0 then
+                tw:Cancel()
+                setNoclipAndFloat(false)
+                return false
+            end
+            if (root.Position - targetCF.Position).Magnitude <= 10 then
+                tw:Cancel()
+                root.CFrame = targetCF
+                break
+            end
+            task.wait(0.05)
+        end
+
+        setNoclipAndFloat(false)
+        return true
+    end
+
+    local function performFastAttack()
+        pcall(function()
+            VirtualUser:CaptureController()
+            VirtualUser:Button1Down(Vector2.new(1280, 672))
+            VirtualUser:Button1Up(Vector2.new(1280, 672))
+        end)
+        pcall(function()
+            local net = ReplicatedStorage:FindFirstChild("Modules") and ReplicatedStorage.Modules:FindFirstChild("Net")
+            if not net then return end
+            local regAtk = net:FindFirstChild("RE/RegisterAttack")
+            local regHit = net:FindFirstChild("RE/RegisterHit")
+            if regAtk then regAtk:FireServer(0) end
+            if regHit then
+                local enemies = workspace:FindFirstChild("Enemies")
+                local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+                if enemies and hrp then
+                    local hits = {}
+                    for _, mob in ipairs(enemies:GetChildren()) do
+                        local mHrp = mob:FindFirstChild("HumanoidRootPart")
+                        local mHum = mob:FindFirstChildOfClass("Humanoid")
+                        if mHrp and mHum and mHum.Health > 0 and (mHrp.Position - hrp.Position).Magnitude <= 70 then
+                            table.insert(hits, { mob, mHrp })
+                        end
+                    end
+                    if #hits > 0 then
+                        regHit:FireServer(hits[1][2], hits)
+                    end
+                end
+            end
+        end)
+    end
+
+    local function findEnemy(nameList)
+        local enemies = workspace:FindFirstChild("Enemies")
+        if enemies then
+            for _, mob in ipairs(enemies:GetChildren()) do
+                local mHum = mob:FindFirstChildOfClass("Humanoid")
+                local mHrp = mob:FindFirstChild("HumanoidRootPart")
+                if mHum and mHrp and mHum.Health > 0 then
+                    for _, targetName in ipairs(nameList) do
+                        if string.find(mob.Name, targetName, 1, true) then
+                            return mob
+                        end
+                    end
+                end
+            end
+        end
+        for _, targetName in ipairs(nameList) do
+            local repMob = ReplicatedStorage:FindFirstChild(targetName)
+            if repMob then return repMob end
+        end
+        return nil
+    end
+
+    local function huntAndKill(nameList, stopFn)
+        local target = findEnemy(nameList)
+        if not target then return false end
+        resetWaitTracker()
+        setNoclipAndFloat(true)
+        while target and target.Parent and (not stopFn or stopFn()) do
+            local mHum = target:FindFirstChildOfClass("Humanoid")
+            local mHrp = target:FindFirstChild("HumanoidRootPart")
+            if not mHum or not mHrp or mHum.Health <= 0 then break end
+            equipCombatWeapon()
+            local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                hrp.CFrame = mHrp.CFrame * CFrame.new(0, 20, 0) * CFrame.Angles(math.rad(-90), 0, 0)
+            end
+            performFastAttack()
+            task.wait(0.08)
+        end
+        setNoclipAndFloat(false)
+        return true
+    end
+
+    local function parseQuestProgress()
+        local okG, resG = pcall(function() return CommF:InvokeServer("CDKQuest", "Progress", "Good") end)
+        local okE, resE = pcall(function() return CommF:InvokeServer("CDKQuest", "Progress", "Evil") end)
+        local g = okG and tonumber(resG) or nil
+        local e = okE and tonumber(resE) or nil
+        return g, e
+    end
+
+    -- =====================================================================
+    -- 1. AUTO GET YAMA (30 Elite Hunters + Rút kiếm tại Hydra Waterfall)
+    -- =====================================================================
+    local function stepGetYama(stopFn)
+        if hasSword("Yama") then
+            _G.ZenCDKState = "Yama: Đã sở hữu ✅"
+            return true
+        end
+        local eliteCount = tonumber(CommF:InvokeServer("EliteHunter", "Progress")) or 0
+        if eliteCount >= 30 then
+            resetWaitTracker()
+            _G.ZenCDKState = "Yama: Đang rút kiếm tại Thác Hydra..."
+            local waterfallCF = CFrame.new(5226.4, 6.5, 439.2)
+            if smartTweenTo(waterfallCF, stopFn) then
+                local map = workspace:FindFirstChild("Map")
+                local wf = map and map:FindFirstChild("Waterfall")
+                local sealed = wf and wf:FindFirstChild("SealedKatana", true)
+                if sealed then
+                    local cd = sealed:FindFirstChildOfClass("ClickDetector")
+                    if cd then fireclickdetector(cd) end
+                end
+                task.wait(0.5)
+            end
+        else
+            pcall(function() CommF:InvokeServer("EliteHunter") end)
+            local killed = huntAndKill({ "Diablo", "Deandre", "Urban" }, stopFn)
+            if not killed then
+                trackWaitAndHop("YamaElite", 12, string.format("Yama: Chờ Elite (%d/30)", eliteCount))
+            else
+                _G.ZenCDKState = string.format("Yama: Đang săn Elite (%d/30)", eliteCount)
+            end
+        end
+        return false
+    end
+
+    -- =====================================================================
+    -- 2. AUTO GET TUSHITA (Thắp 5 đuốc khi có rip_indra & Hạ Longma)
+    -- =====================================================================
+    local TorchCFrames = {
+        CFrame.new(5714.4, 60.4, 250.6),
+        CFrame.new(5544.1, 313.8, -297.6),
+        CFrame.new(5234.6, 51.8, -772.9),
+        CFrame.new(5813.4, 356.6, -208.3),
+        CFrame.new(5543.2, 313.8, -112.1),
+    }
+    local function stepGetTushita(stopFn)
+        if hasSword("Tushita") then
+            _G.ZenCDKState = "Tushita: Đã sở hữu ✅"
+            return true
+        end
+        local longma = findEnemy({ "Longma" })
+        if longma then
+            _G.ZenCDKState = "Tushita: Đang hạ boss Longma..."
+            if not huntAndKill({ "Longma" }, stopFn) then
+                smartTweenTo(CFrame.new(-10238, 332, -9549), stopFn)
+            end
+            return false
+        end
+
+        local indra = findEnemy({ "rip_indra", "rip_indra True Form" })
+        if indra then
+            resetWaitTracker()
+            _G.ZenCDKState = "Tushita: Đang lấy Holy Torch..."
+            if not GetWP("Holy Torch") and not GetBP("Holy Torch") then
+                smartTweenTo(CFrame.new(5152, 142, 912), stopFn)
+                task.wait(0.5)
+            end
+            local torch = GetBP("Holy Torch") or GetWP("Holy Torch")
+            if torch then
+                local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+                if hum then pcall(function() hum:EquipTool(torch) end) end
+            end
+            for idx, cf in ipairs(TorchCFrames) do
+                if stopFn and not stopFn() then break end
+                _G.ZenCDKState = string.format("Tushita: Thắp đuốc %d/5...", idx)
+                smartTweenTo(cf, stopFn)
+                task.wait(0.7)
+            end
+            smartTweenTo(CFrame.new(-10238, 332, -9549), stopFn)
+        else
+            trackWaitAndHop("TushitaIndra", 10, "Tushita: Chờ rip_indra")
+        end
+        return false
+    end
+
+    -- =====================================================================
+    -- 3. AUTO YAMA CDK TRIALS (3 Ải Evil Scroll)
+    -- =====================================================================
+    local HazeSpots = {
+        CFrame.new(-5097, 316, -3142),
+        CFrame.new(-12471, 375, -7551),
+        CFrame.new(5643, 1013, -340),
+        CFrame.new(-9515, 164, 5786),
+        CFrame.new(-2099, 70, -12128),
+        CFrame.new(2384, 38, -6627),
+        CFrame.new(-10238, 332, -9549),
+    }
+    local function stepYamaCDK(stopFn)
+        if not hasSword("Yama") then
+            _G.ZenCDKState = "Yama CDK: Cần mở khóa Yama trước!"
+            return false
+        end
+        loadAndEquipSword("Yama")
+        pcall(function()
+            CommF:InvokeServer("CDKQuest", "OpenDoor")
+            CommF:InvokeServer("CDKQuest", "OpenDoor", true)
+        end)
+        local _, evilProg = parseQuestProgress()
+        evilProg = evilProg or 0
+
+        if evilProg >= 4 then
+            resetWaitTracker()
+            _G.ZenCDKState = "Yama CDK: Hoàn thành 3/3 ải ✅"
+            return true
+        end
+
+        pcall(function() CommF:InvokeServer("CDKQuest", "StartTrial", "Evil") end)
+
+        if evilProg <= 1 then
+            resetWaitTracker()
+            _G.ZenCDKState = "Yama CDK [1/3]: Pain & Suffering (Nhận sát thương)"
+            local enemies = workspace:FindFirstChild("Enemies")
+            local mob = enemies and enemies:FindFirstChildWhichIsA("Model")
+            if mob and mob:FindFirstChild("HumanoidRootPart") then
+                local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+                if hrp then
+                    hrp.CFrame = mob.HumanoidRootPart.CFrame * CFrame.new(0, 0, 3.5)
+                end
+            else
+                smartTweenTo(CFrame.new(-9515, 164, 5786), stopFn)
+            end
+        elseif evilProg == 2 then
+            resetWaitTracker()
+            _G.ZenCDKState = "Yama CDK [2/3]: Haze of Misery (Diệt quái sương mù)"
+            local foundHaze = false
+            local enemies = workspace:FindFirstChild("Enemies")
+            if enemies then
+                for _, mob in ipairs(enemies:GetChildren()) do
+                    local hum = mob:FindFirstChildOfClass("Humanoid")
+                    local hrp = mob:FindFirstChild("HumanoidRootPart")
+                    if hum and hrp and hum.Health > 0 and (mob:FindFirstChild("HazeESP") or mob:GetAttribute("Haze")) then
+                        foundHaze = huntAndKill({ mob.Name }, stopFn)
+                        break
+                    end
+                end
+            end
+            if not foundHaze then
+                for _, cf in ipairs(HazeSpots) do
+                    if stopFn and not stopFn() then break end
+                    smartTweenTo(cf, stopFn)
+                    task.wait(0.45)
+                end
+            end
+        elseif evilProg == 3 then
+            _G.ZenCDKState = "Yama CDK [3/3]: Fear the Reaper (Soul Reaper)"
+            local sr = findEnemy({ "Soul Reaper" })
+            if sr then
+                resetWaitTracker()
+                if not huntAndKill({ "Soul Reaper" }, stopFn) then
+                    smartTweenTo(CFrame.new(-9524, 315, 6655), stopFn)
+                end
+            else
+                pcall(function() CommF:InvokeServer("Bones", "Buy", 1, 1) end)
+                trackWaitAndHop("YamaSoulReaper", 12, "Yama CDK [3/3]: Chờ Soul Reaper")
+            end
+        end
+        return false
+    end
+
+    -- =====================================================================
+    -- 4. AUTO TUSHITA CDK TRIALS (3 Ải Good Scroll)
+    -- =====================================================================
+    local DockLocations = {
+        CFrame.new(2384, 38, -6627),
+        CFrame.new(5314, 22, -127),
+        CFrame.new(-12471, 375, -7551),
+    }
+    local function stepTushitaCDK(stopFn)
+        if not hasSword("Tushita") then
+            _G.ZenCDKState = "Tushita CDK: Cần mở khóa Tushita trước!"
+            return false
+        end
+        loadAndEquipSword("Tushita")
+        pcall(function()
+            CommF:InvokeServer("CDKQuest", "OpenDoor")
+            CommF:InvokeServer("CDKQuest", "OpenDoor", true)
+        end)
+        local goodProg = parseQuestProgress() or 0
+
+        if goodProg >= 4 then
+            resetWaitTracker()
+            _G.ZenCDKState = "Tushita CDK: Hoàn thành 3/3 ải ✅"
+            return true
+        end
+
+        pcall(function() CommF:InvokeServer("CDKQuest", "StartTrial", "Good") end)
+
+        if goodProg <= 1 then
+            resetWaitTracker()
+            _G.ZenCDKState = "Tushita CDK [1/3]: Dock Legend (Nói chuyện NPC Thuyền)"
+            for _, cf in ipairs(DockLocations) do
+                if stopFn and not stopFn() then break end
+                smartTweenTo(cf, stopFn)
+                pcall(function()
+                    CommF:InvokeServer("CDKQuest", "BoatQuest", "Luxury Boat Dealer")
+                    CommF:InvokeServer("CDKQuest", "BoatQuest", "Boat Dealer")
+                end)
+                task.wait(0.6)
+            end
+        elseif goodProg == 2 then
+            _G.ZenCDKState = "Tushita CDK [2/3]: Sense of Duty (Pirate Raid)"
+            local castleCenter = Vector3.new(-5418, 313, -2824)
+            local foundPirate = false
+            local enemies = workspace:FindFirstChild("Enemies")
+            if enemies then
+                for _, mob in ipairs(enemies:GetChildren()) do
+                    local hum = mob:FindFirstChildOfClass("Humanoid")
+                    local hrp = mob:FindFirstChild("HumanoidRootPart")
+                    if hum and hrp and hum.Health > 0 and (hrp.Position - castleCenter).Magnitude < 950 then
+                        foundPirate = huntAndKill({ mob.Name }, stopFn)
+                        break
+                    end
+                end
+            end
+            if not foundPirate then
+                smartTweenTo(CFrame.new(castleCenter), stopFn)
+                trackWaitAndHop("TushitaPirateRaid", 18, "Tushita CDK [2/3]: Chờ Pirate Raid")
+            end
+        elseif goodProg == 3 then
+            _G.ZenCDKState = "Tushita CDK [3/3]: Soulless (Cake Queen)"
+            local cq = findEnemy({ "Cake Queen" })
+            if cq then
+                resetWaitTracker()
+                if not huntAndKill({ "Cake Queen" }, stopFn) then
+                    smartTweenTo(CFrame.new(-710, 382, -11011), stopFn)
+                end
+            else
+                smartTweenTo(CFrame.new(-710, 382, -11011), stopFn)
+                trackWaitAndHop("TushitaCakeQueen", 10, "Tushita CDK [3/3]: Chờ Cake Queen")
+            end
+        end
+        return false
+    end
+
+    -- =====================================================================
+    -- 5. AUTO GET CDK FULL & LAST QUEST (Điều phối tổng hợp)
+    -- =====================================================================
+    local function stepFinalCDK(stopFn)
+        if hasSword("Cursed Dual Katana") then
+            resetWaitTracker()
+            _G.ZenCDKState = "Cursed Dual Katana: Đã nhận thành công! 🎉"
+            _G.ZenCDK = false
+            _G.ZenCDK_YM = false
+            _G.ZenCDK_TS = false
+            return true
+        end
+
+        if not hasSword("Yama") then
+            stepGetYama(stopFn)
+            return false
+        end
+        if not hasSword("Tushita") then
+            stepGetTushita(stopFn)
+            return false
+        end
+
+        pcall(function()
+            CommF:InvokeServer("CDKQuest", "OpenDoor")
+            CommF:InvokeServer("CDKQuest", "OpenDoor", true)
+        end)
+        local goodProg, evilProg = parseQuestProgress()
+
+        if (evilProg or 0) < 4 then
+            stepYamaCDK(stopFn)
+            return false
+        end
+        if (goodProg or 0) < 4 then
+            stepTushitaCDK(stopFn)
+            return false
+        end
+
+        resetWaitTracker()
+        _G.ZenCDKState = "CDK Final Quest: Triệu hồi & Hạ Cursed Skeleton Boss"
+        local chamberCF = CFrame.new(-12361.7, 603.3, -6550.5)
+        smartTweenTo(chamberCF, stopFn)
+
+        local map = workspace:FindFirstChild("Map")
+        local turtle = map and map:FindFirstChild("Turtle")
+        local pedestal = turtle and turtle:FindFirstChild("CursedDualKatana", true)
+        if pedestal then
+            local cd = pedestal:FindFirstChildOfClass("ClickDetector")
+            if cd then fireclickdetector(cd) end
+        end
+        pcall(function() CommF:InvokeServer("CDKQuest", "FinalQuest") end)
+
+        local boss = findEnemy({ "Cursed Skeleton Boss" })
+        if boss then
+            huntAndKill({ "Cursed Skeleton Boss" }, stopFn)
+        end
+        return false
+    end
+
+    -- Master Worker Loop (Chống xung đột luồng)
+    task.spawn(function()
+        while task.wait(0.35) do
+            if World3 and not CDKState.Busy then
+                if _G.ZenCDK then
+                    CDKState.Busy = true
+                    pcall(stepFinalCDK, function() return _G.ZenCDK end)
+                    CDKState.Busy = false
+                elseif _G.ZenCDK_YM then
+                    CDKState.Busy = true
+                    pcall(function()
+                        if stepYamaCDK(function() return _G.ZenCDK_YM end) then
+                            _G.ZenCDK_YM = false
+                        end
+                    end)
+                    CDKState.Busy = false
+                elseif _G.ZenCDK_TS then
+                    CDKState.Busy = true
+                    pcall(function()
+                        if stepTushitaCDK(function() return _G.ZenCDK_TS end) then
+                            _G.ZenCDK_TS = false
+                        end
+                    end)
+                    CDKState.Busy = false
+                elseif _G.ZenAutoYama then
+                    CDKState.Busy = true
+                    pcall(function()
+                        if stepGetYama(function() return _G.ZenAutoYama end) then
+                            _G.ZenAutoYama = false
+                        end
+                    end)
+                    CDKState.Busy = false
+                elseif _G.ZenAutoTushita then
+                    CDKState.Busy = true
+                    pcall(function()
+                        if stepGetTushita(function() return _G.ZenAutoTushita end) then
+                            _G.ZenAutoTushita = false
+                        end
+                    end)
+                    CDKState.Busy = false
+                else
+                    resetWaitTracker()
+                    setNoclipAndFloat(false)
+                end
+            end
+        end
+    end)
+end
+
+-- =========================================================================
+-- ===== SMART AUTO HOP ENGINE & ADVANCED UI VISIBILITY CONTROLLER =====
+-- =========================================================================
+do
+    local SmartHop = {
+        Running = false,
+        VisitedJobs = { [tostring(game.JobId)] = tick() },
+        LastHopAttempt = 0,
+        Cooldown = 6,
+        TargetEvent = "None",
+        MaxPlayers = 10,
+        AutoRejoin = true,
+    }
+
+    local function CheckServerCondition(target)
+        local loc = workspace:FindFirstChild("_WorldOrigin") and workspace._WorldOrigin:FindFirstChild("Locations")
+        local map = workspace:FindFirstChild("Map")
+        local enemies = workspace:FindFirstChild("Enemies")
+
+        if target == "Full Moon" then
+            local sky = Lighting:FindFirstChildOfClass("Sky") or Lighting:FindFirstChild("Sky")
+            return sky and sky.MoonTextureId == "http://www.roblox.com/asset/?id=9709149431"
+        elseif target == "Near Full Moon (4/5)" then
+            local sky = Lighting:FindFirstChildOfClass("Sky") or Lighting:FindFirstChild("Sky")
+            local tex = sky and sky.MoonTextureId or ""
+            return tex == "http://www.roblox.com/asset/?id=9709149431" or tex == "http://www.roblox.com/asset/?id=9709149052"
+        elseif target == "Mirage Island" then
+            return (loc and loc:FindFirstChild("Mirage Island") ~= nil) or (map and map:FindFirstChild("MysticIsland") ~= nil)
+        elseif target == "Kitsune Island" then
+            return (loc and loc:FindFirstChild("Kitsune Island") ~= nil) or (map and map:FindFirstChild("KitsuneIsland") ~= nil)
+        elseif target == "Prehistoric Island" then
+            return (loc and loc:FindFirstChild("Prehistoric Island") ~= nil) or (map and map:FindFirstChild("PrehistoricIsland") ~= nil)
+        elseif target == "Frozen Dimension" then
+            return (loc and loc:FindFirstChild("Frozen Dimension") ~= nil)
+        elseif target == "Rip Indra" then
+            return ReplicatedStorage:FindFirstChild("rip_indra True Form") ~= nil or (enemies and enemies:FindFirstChild("rip_indra") ~= nil)
+        elseif target == "Dough King" then
+            return ReplicatedStorage:FindFirstChild("Dough King") ~= nil or (enemies and enemies:FindFirstChild("Dough King") ~= nil)
+        elseif target == "Soul Reaper" then
+            return ReplicatedStorage:FindFirstChild("Soul Reaper") ~= nil or (enemies and enemies:FindFirstChild("Soul Reaper") ~= nil)
+        elseif target == "Darkbeard" then
+            return ReplicatedStorage:FindFirstChild("Darkbeard") ~= nil or (enemies and enemies:FindFirstChild("Darkbeard") ~= nil)
+        elseif target == "Cake Prince" then
+            return ReplicatedStorage:FindFirstChild("Cake Prince") ~= nil or (enemies and enemies:FindFirstChild("Cake Prince") ~= nil)
+        elseif target == "Legendary Sword" then
+            return GetWP("Shizu") ~= nil or GetWP("Saishi") ~= nil or GetWP("Oroshi") ~= nil
+        end
+        return false
+    end
+
+    local function ExecuteServerHop(preferLowPlayer, maxPlrLimit)
+        if tick() - SmartHop.LastHopAttempt < SmartHop.Cooldown then return end
+        SmartHop.LastHopAttempt = tick()
+
+        for jobId, t in pairs(SmartHop.VisitedJobs) do
+            if tick() - t > 900 then
+                SmartHop.VisitedJobs[jobId] = nil
+            end
+        end
+
+        local sortOrder = preferLowPlayer and "Asc" or "Desc"
+        local cursor = ""
+        local chosenServer = nil
+
+        for _ = 1, 3 do
+            local url = string.format(
+                "https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=%s&limit=100%s",
+                game.PlaceId,
+                sortOrder,
+                cursor ~= "" and ("&cursor=" .. HttpService:UrlEncode(cursor)) or ""
+            )
+            local ok, raw = pcall(function() return game:HttpGet(url) end)
+            if not ok or type(raw) ~= "string" then break end
+
+            local okJson, decoded = pcall(function() return HttpService:JSONDecode(raw) end)
+            if not okJson or type(decoded) ~= "table" or type(decoded.data) ~= "table" then break end
+
+            for _, srv in ipairs(decoded.data) do
+                local id = tostring(srv.id or "")
+                local playing = tonumber(srv.playing) or 99
+                local maxP = tonumber(srv.maxPlayers) or 12
+                local limit = maxPlrLimit or (maxP - 1)
+
+                if id ~= "" and id ~= tostring(game.JobId) and not SmartHop.VisitedJobs[id] then
+                    if playing > 0 and playing <= limit and playing < maxP then
+                        chosenServer = id
+                        break
+                    end
+                end
+            end
+
+            if chosenServer or not decoded.nextPageCursor then break end
+            cursor = tostring(decoded.nextPageCursor)
+            task.wait(0.2)
+        end
+
+        if chosenServer then
+            SmartHop.VisitedJobs[chosenServer] = tick()
+            pcall(function()
+                v:Notify({
+                    Title = "LOVEBINH Auto Hop",
+                    Content = "Đang chuyển sang server mới: " .. string.sub(chosenServer, 1, 8) .. "...",
+                    Duration = 4,
+                })
+            end)
+            pcall(function()
+                TeleportService:TeleportToPlaceInstance(game.PlaceId, chosenServer, plr)
+            end)
+        else
+            SmartHop.VisitedJobs = { [tostring(game.JobId)] = tick() }
+        end
+    end
+
+    env.ExecuteServerHop = ExecuteServerHop
+
+    tbl.Settings:AddSection("Smart Auto Hop Server")
+    local pHopStatus = tbl.Settings:AddParagraph("Auto Hop Status", "Trạng thái: Đang tắt")
+
+    tbl.Settings:AddDropdown({
+        Name = "Hop Find Event / Boss",
+        Options = {
+            "None",
+            "Full Moon",
+            "Near Full Moon (4/5)",
+            "Mirage Island",
+            "Kitsune Island",
+            "Prehistoric Island",
+            "Frozen Dimension",
+            "Rip Indra",
+            "Dough King",
+            "Soul Reaper",
+            "Darkbeard",
+            "Cake Prince",
+            "Legendary Sword",
+        },
+        Default = "None",
+        Callback = function(val)
+            SmartHop.TargetEvent = val
+            _G.TargetHopEvent = val
+        end,
+    })
+
+    tbl.Settings:AddSlider({
+        Name = "Max Players When Hop",
+        Min = 1,
+        Max = 11,
+        Default = 10,
+        Increment = 1,
+        Callback = function(val)
+            SmartHop.MaxPlayers = val
+        end,
+    })
+
+    tbl.Settings:AddToggle({
+        Name = "Enable Auto Hop Find Event",
+        Default = false,
+        Callback = function(state)
+            _G.AutoHopFindEvent = state
+            if not state then
+                pHopStatus:SetDesc("Trạng thái: Đang tắt")
+            end
+        end,
+    })
+
+    tbl.Settings:AddToggle({
+        Name = "Auto Rejoin When Kick / Disconnect",
+        Default = true,
+        Callback = function(state)
+            SmartHop.AutoRejoin = state
+        end,
+    })
+
+    tbl.Settings:AddButton({
+        Name = "Hop Server Now (Smart)",
+        Callback = function()
+            task.spawn(function()
+                ExecuteServerHop(true, SmartHop.MaxPlayers)
+            end)
+        end,
+    })
+
+    task.spawn(function()
+        local startClock = tick()
+        while task.wait(2) do
+            if _G.AutoHopServer then
+                local delaySec = tonumber(_G.HopDelay) or 1800
+                _G.HopTimer = _G.HopTimer or tick()
+                local elapsed = tick() - _G.HopTimer
+                if elapsed >= delaySec then
+                    _G.HopTimer = tick()
+                    ExecuteServerHop(true, SmartHop.MaxPlayers)
+                end
+            else
+                _G.HopTimer = nil
+            end
+
+            if _G.AutoHopFindEvent and SmartHop.TargetEvent ~= "None" then
+                local found = false
+                pcall(function()
+                    found = CheckServerCondition(SmartHop.TargetEvent)
+                end)
+
+                if found then
+                    pHopStatus:SetDesc("✅ Đã tìm thấy: " .. SmartHop.TargetEvent .. " (Dừng Hop)")
+                    if not SmartHop.NotifiedFound then
+                        SmartHop.NotifiedFound = true
+                        pcall(function()
+                            v:Notify({
+                                Title = "LOVEBINH Event Found!",
+                                Content = "Đã tìm thấy " .. SmartHop.TargetEvent .. " trong server này!",
+                                Duration = 8,
+                            })
+                        end)
+                    end
+                else
+                    SmartHop.NotifiedFound = false
+                    pHopStatus:SetDesc("🔄 Đang tìm: " .. SmartHop.TargetEvent .. " (Đang đổi server...)")
+                    if tick() - startClock > 5 then
+                        ExecuteServerHop(true, SmartHop.MaxPlayers)
+                    end
+                end
+            end
+
+            if env.HopServerAdmin then
+                for _, p in ipairs(Players:GetPlayers()) do
+                    if p ~= plr then
+                        local okRank, rank = pcall(function() return p:GetRankInGroup(4372130) end)
+                        if okRank and type(rank) == "number" and rank >= 200 then
+                            ExecuteServerHop(true, SmartHop.MaxPlayers)
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end)
+
+    pcall(function()
+        game:GetService("CoreGui").RobloxPromptGui.promptOverlay.ChildAdded:Connect(function(child)
+            if SmartHop.AutoRejoin and child.Name == "ErrorPrompt" then
+                task.wait(2)
+                pcall(function() TeleportService:Teleport(game.PlaceId, plr) end)
+            end
+        end)
+    end)
+
+    -- =====================================================================
+    -- HỆ THỐNG ĐÓNG / MỞ & QUẢN LÝ GIAO DIỆN NÂNG CAO
+    -- =====================================================================
+    local UIState = {
+        Visible = true,
+        Keybind = Enum.KeyCode.LeftControl,
+        LockTogglePos = false,
+        MiniBar = false,
+        BlackScreen = false,
+        HideGameHud = false,
+    }
+
+    local function GetMainHubGuis()
+        local list = {}
+        local parents = { game:GetService("CoreGui"), plr:FindFirstChild("PlayerGui") }
+        pcall(function()
+            if type(gethui) == "function" then table.insert(parents, 1, gethui()) end
+        end)
+        for _, parent in ipairs(parents) do
+            if parent then
+                for _, child in ipairs(parent:GetChildren()) do
+                    if child:IsA("ScreenGui") and child.Name ~= "LOVEBINH_GlassToggle" and child.Name ~= "LOVEBINH_MiniHud" and child.Name ~= "LOVEBINH_BlackScreen" then
+                        for _, d in ipairs(child:GetDescendants()) do
+                            if (d:IsA("TextLabel") or d:IsA("TextButton")) and string.find(tostring(d.Text), "LOVEBINH", 1, true) then
+                                table.insert(list, child)
+                                break
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        return list
+    end
+
+    local function SetMainMenuVisible(state)
+        UIState.Visible = state
+        local hubs = GetMainHubGuis()
+        for _, g in ipairs(hubs) do
+            pcall(function() g.Enabled = state end)
+        end
+        local mini = (type(gethui) == "function" and gethui():FindFirstChild("LOVEBINH_MiniHud"))
+            or game:GetService("CoreGui"):FindFirstChild("LOVEBINH_MiniHud")
+            or (plr:FindFirstChild("PlayerGui") and plr.PlayerGui:FindFirstChild("LOVEBINH_MiniHud"))
+        if mini then
+            mini.Enabled = (UIState.MiniBar and not state)
+        end
+    end
+
+    env.SetMainMenuVisible = SetMainMenuVisible
+
+    local miniGui = Instance.new("ScreenGui")
+    miniGui.Name = "LOVEBINH_MiniHud"
+    miniGui.ResetOnSpawn = false
+    miniGui.IgnoreGuiInset = true
+    miniGui.DisplayOrder = 998
+    miniGui.Enabled = false
+    pcall(function()
+        miniGui.Parent = (type(gethui) == "function" and gethui()) or game:GetService("CoreGui")
+    end)
+    if not miniGui.Parent then miniGui.Parent = plr:WaitForChild("PlayerGui") end
+
+    local miniFrame = Instance.new("Frame")
+    miniFrame.Size = UDim2.new(0, 320, 0, 34)
+    miniFrame.Position = UDim2.new(0.5, -160, 0, 42)
+    miniFrame.BackgroundColor3 = Color3.fromRGB(20, 22, 28)
+    miniFrame.BackgroundTransparency = 0.15
+    miniFrame.BorderSizePixel = 0
+    miniFrame.Active = true
+    miniFrame.Draggable = true
+    miniFrame.Parent = miniGui
+    Instance.new("UICorner", miniFrame).CornerRadius = UDim.new(0, 10)
+    local miniStroke = Instance.new("UIStroke", miniFrame)
+    miniStroke.Color = Color3.fromRGB(0, 190, 100)
+    miniStroke.Thickness = 1
+
+    local miniLabel = Instance.new("TextLabel")
+    miniLabel.Size = UDim2.new(1, -76, 1, 0)
+    miniLabel.Position = UDim2.new(0, 10, 0, 0)
+    miniLabel.BackgroundTransparency = 1
+    miniLabel.Font = Enum.Font.GothamSemibold
+    miniLabel.TextSize = 12
+    miniLabel.TextColor3 = Color3.fromRGB(235, 240, 245)
+    miniLabel.TextXAlignment = Enum.TextXAlignment.Left
+    miniLabel.Text = "LOVEBINH | FPS: -- | Ping: --"
+    miniLabel.Parent = miniFrame
+
+    local miniOpenBtn = Instance.new("TextButton")
+    miniOpenBtn.Size = UDim2.new(0, 62, 0, 24)
+    miniOpenBtn.Position = UDim2.new(1, -67, 0.5, -12)
+    miniOpenBtn.BackgroundColor3 = Color3.fromRGB(0, 190, 100)
+    miniOpenBtn.BorderSizePixel = 0
+    miniOpenBtn.Font = Enum.Font.GothamBold
+    miniOpenBtn.TextSize = 11
+    miniOpenBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    miniOpenBtn.Text = "Mở UI"
+    miniOpenBtn.Parent = miniFrame
+    Instance.new("UICorner", miniOpenBtn).CornerRadius = UDim.new(0, 6)
+
+    miniOpenBtn.MouseButton1Click:Connect(function()
+        SetMainMenuVisible(true)
+    end)
+
+    local frameCounter = 0
+    RunService.RenderStepped:Connect(function()
+        frameCounter += 1
+    end)
+    task.spawn(function()
+        while task.wait(1) do
+            local fps = frameCounter
+            frameCounter = 0
+            if miniGui.Enabled then
+                local ping = 0
+                pcall(function()
+                    ping = math.floor(game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue())
+                end)
+                local wName = World1 and "Sea 1" or (World2 and "Sea 2" or (World3 and "Sea 3" or "Lobby"))
+                miniLabel.Text = string.format("LOVEBINH • %s • FPS: %d • %dms", wName, fps, ping)
+            end
+        end
+    end)
+
+    local blackGui = Instance.new("ScreenGui")
+    blackGui.Name = "LOVEBINH_BlackScreen"
+    blackGui.ResetOnSpawn = false
+    blackGui.IgnoreGuiInset = true
+    blackGui.DisplayOrder = 50
+    blackGui.Enabled = false
+    pcall(function()
+        blackGui.Parent = (type(gethui) == "function" and gethui()) or game:GetService("CoreGui")
+    end)
+    if not blackGui.Parent then blackGui.Parent = plr:WaitForChild("PlayerGui") end
+
+    local blackBg = Instance.new("Frame")
+    blackBg.Size = UDim2.new(1, 0, 1, 0)
+    blackBg.BackgroundColor3 = Color3.fromRGB(8, 8, 10)
+    blackBg.BorderSizePixel = 0
+    blackBg.Parent = blackGui
+
+    local blackInfo = Instance.new("TextLabel")
+    blackInfo.Size = UDim2.new(1, 0, 0, 60)
+    blackInfo.Position = UDim2.new(0, 0, 0.5, -30)
+    blackInfo.BackgroundTransparency = 1
+    blackInfo.Font = Enum.Font.GothamBold
+    blackInfo.TextSize = 18
+    blackInfo.TextColor3 = Color3.fromRGB(0, 210, 120)
+    blackInfo.Text = "LOVEBINH • CHẾ ĐỘ TIẾT KIỆM PIN / GPU ĐANG BẬT\n(Nhấn nút gạt trên cùng hoặc tắt Black Screen để quay lại)"
+    blackInfo.Parent = blackBg
+
+    task.defer(function()
+        local parents = { game:GetService("CoreGui"), plr:FindFirstChild("PlayerGui") }
+        pcall(function()
+            if type(gethui) == "function" then table.insert(parents, 1, gethui()) end
+        end)
+        for _, parent in ipairs(parents) do
+            local toggleGui = parent and parent:FindFirstChild("LOVEBINH_GlassToggle")
+            if toggleGui then
+                local holder = toggleGui:FindFirstChildOfClass("Frame")
+                if holder then
+                    local draggingBtn, dragStart, startPos = false, nil, nil
+                    holder.InputBegan:Connect(function(input)
+                        if UIState.LockTogglePos then return end
+                        if input.UserInputType == Enum.UserInputType.MouseButton2 or input.UserInputType == Enum.UserInputType.Touch then
+                            draggingBtn = true
+                            dragStart = input.Position
+                            startPos = holder.Position
+                        end
+                    end)
+                    UserInputService.InputChanged:Connect(function(input)
+                        if draggingBtn and not UIState.LockTogglePos and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+                            local delta = input.Position - dragStart
+                            holder.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+                        end
+                    end)
+                    UserInputService.InputEnded:Connect(function(input)
+                        if input.UserInputType == Enum.UserInputType.MouseButton2 or input.UserInputType == Enum.UserInputType.Touch then
+                            draggingBtn = false
+                        end
+                    end)
+                end
+            end
+        end
+    end)
+
+    UserInputService.InputBegan:Connect(function(input, gameProcessed)
+        if gameProcessed then return end
+        if input.KeyCode == UIState.Keybind then
+            SetMainMenuVisible(not UIState.Visible)
+        end
+    end)
+
+    tbl.Settings:AddSection("UI Control & Visibility")
+
+    tbl.Settings:AddDropdown({
+        Name = "Toggle Menu Keybind",
+        Options = { "LeftControl", "RightShift", "Insert", "End", "F1", "H" },
+        Default = "LeftControl",
+        Callback = function(keyName)
+            local map = {
+                LeftControl = Enum.KeyCode.LeftControl,
+                RightShift = Enum.KeyCode.RightShift,
+                Insert = Enum.KeyCode.Insert,
+                End = Enum.KeyCode.End,
+                F1 = Enum.KeyCode.F1,
+                H = Enum.KeyCode.H,
+            }
+            UIState.Keybind = map[keyName] or Enum.KeyCode.LeftControl
+        end,
+    })
+
+    tbl.Settings:AddToggle({
+        Name = "Show Mini Status Bar When Closed",
+        Description = "Hiển thị thanh trạng thái FPS/Ping nhỏ gọn khi đóng menu chính",
+        Default = false,
+        Callback = function(state)
+            UIState.MiniBar = state
+            miniGui.Enabled = (state and not UIState.Visible)
+        end,
+    })
+
+    tbl.Settings:AddToggle({
+        Name = "Show Floating Toggle Button",
+        Description = "Bật/tắt nút gạt Liquid Glass ở cạnh trên màn hình",
+        Default = true,
+        Callback = function(state)
+            local parents = { game:GetService("CoreGui"), plr:FindFirstChild("PlayerGui") }
+            pcall(function()
+                if type(gethui) == "function" then table.insert(parents, 1, gethui()) end
+            end)
+            for _, parent in ipairs(parents) do
+                local toggleGui = parent and parent:FindFirstChild("LOVEBINH_GlassToggle")
+                if toggleGui then toggleGui.Enabled = state end
+            end
+        end,
+    })
+
+    tbl.Settings:AddToggle({
+        Name = "Lock Floating Button Position",
+        Description = "Chuột phải hoặc chạm giữ để di chuyển nút gạt khi mở khóa",
+        Default = false,
+        Callback = function(state)
+            UIState.LockTogglePos = state
+        end,
+    })
+
+    tbl.Settings:AddToggle({
+        Name = "Black Screen Mode (Save CPU/GPU)",
+        Description = "Che màn hình đen khi treo auto farm để giảm lag và nóng máy",
+        Default = false,
+        Callback = function(state)
+            UIState.BlackScreen = state
+            blackGui.Enabled = state
+            pcall(function()
+                RunService:Set3dRenderingEnabled(not state)
+            end)
+        end,
+    })
+
+    tbl.Settings:AddToggle({
+        Name = "Hide Blox Fruits Game HUD",
+        Description = "Ẩn thanh máu, level, túi đồ mặc định của Blox Fruits",
+        Default = false,
+        Callback = function(state)
+            UIState.HideGameHud = state
+            pcall(function()
+                local mainGui = plr.PlayerGui:FindFirstChild("Main")
+                if mainGui then
+                    mainGui.Enabled = not state
+                end
+            end)
+        end,
+    })
+
+    tbl.Settings:AddButton({
+        Name = "Hide Menu Now",
+        Callback = function()
+            SetMainMenuVisible(false)
+        end,
+    })
+
+    tbl.Settings:AddButton({
+        Name = "Reset Floating Button Position",
+        Callback = function()
+            local parents = { game:GetService("CoreGui"), plr:FindFirstChild("PlayerGui") }
+            pcall(function()
+                if type(gethui) == "function" then table.insert(parents, 1, gethui()) end
+            end)
+            for _, parent in ipairs(parents) do
+                local toggleGui = parent and parent:FindFirstChild("LOVEBINH_GlassToggle")
+                local holder = toggleGui and toggleGui:FindFirstChildOfClass("Frame")
+                if holder then
+                    holder.Position = UDim2.new(0.5, -50, 0, -22)
+                end
+            end
+        end,
+    })
+end
+
+-- ===== Update Log Module =====
+local function ZenUpdateLogInit(UI)
+    local SCRIPT_VERSION = "1.5.0"
+    local VERSION_FILE = "LOVEBINH_last_version.txt"
+    local LOGO = "rbxassetid://87008228366461"
+
+    local LOG = {
+        {
+            version = "1.5.0",
+            date = "2026-12-06",
+            Added = {
+                "Built-in Cursed Dual Katana (CDK), Yama & Tushita full automation engine",
+                "Auto Yama Sword, Auto Tushita Sword, Auto Yama CDK, Auto Tushita CDK & Auto Get CDK [Full & Last Quest]",
+            },
+            Removed = {
+                "Removed all Discord invites, prompts, community tabs and Discord webhooks",
+            },
+        },
+        {
+            version = "1.4.0",
+            date = "2026-12-03",
+            Improved = {
+                "Update Log tab now sits right below the Home tab",
+                "Secret Quest tab now sits right below the Farming tab",
+            },
+        },
+    }
+
+    local function readLast()
+        if type(isfile) == "function" and type(readfile) == "function" then
+            local ok, exists = pcall(isfile, VERSION_FILE)
+            if ok and exists then
+                local ok2, text = pcall(readfile, VERSION_FILE)
+                if ok2 and type(text) == "string" then
+                    return (text:gsub("%s+", ""))
+                end
+            end
+        end
+        return nil
+    end
+
+    local function writeLast()
+        if type(writefile) == "function" then
+            pcall(writefile, VERSION_FILE, SCRIPT_VERSION)
+        end
+    end
+
+    local lastSeen = readLast()
+    local updated = lastSeen ~= SCRIPT_VERSION
+
+    UI:AddSection("Update Log")
+    local latest = LOG[1]
+    UI:AddParagraph("Current Version", "v" .. SCRIPT_VERSION .. (latest and ("  |  Updated " .. latest.date) or ""))
+    local statusText = lastSeen == nil and "Welcome! Check the sections below to see what is included."
+        or (updated and ("Updated from v" .. lastSeen .. " to v" .. SCRIPT_VERSION .. ". See what is new below.") or "You are on the latest version.")
+    UI:AddParagraph("Status", statusText)
+
+    local function bullets(list)
+        local lines = {}
+        for _, item in ipairs(list) do lines[#lines + 1] = "• " .. item end
+        return table.concat(lines, "\n")
+    end
+
+    for index, entry in ipairs(LOG) do
+        local title = "v" .. entry.version .. " - " .. entry.date
+        if index == 1 then title = title .. " (Latest)" end
+        UI:AddSection(title)
+        for _, category in ipairs({ "Added", "Improved", "Fixed", "Removed" }) do
+            local list = entry[category]
+            if type(list) == "table" and #list > 0 then
+                UI:AddParagraph(category, bullets(list))
+            end
+        end
+    end
+
+    if updated then
+        task.spawn(function()
+            task.wait(4)
+            pcall(function()
+                v:Notify({
+                    Title = "LOVEBINH updated",
+                    Content = (lastSeen and ("Updated to v" .. SCRIPT_VERSION) or ("Welcome to v" .. SCRIPT_VERSION)) .. ". Check the Update Log tab to see what's new.",
+                    Image = LOGO,
+                    Duration = 8,
+                })
+            end)
+        end)
+        writeLast()
+    end
+end
+
+task.spawn(function()
+    local ok, err = pcall(ZenUpdateLogInit, tbl.UpdateLog)
+    if not ok then warn("[LOVEBINH][UpdateLog] failed to start: " .. tostring(err)) end
+end)
+
+-- ===== Time & Date Module =====
+local function ZenTimeInit(UI)
+    local DAYS = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" }
+    local MONTHS = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" }
+    local startTime = os.time()
+
+    local function setDesc(obj, text)
+        if type(obj) == "table" then pcall(function() obj:SetDesc(text) end) end
+    end
+
+    local function clock12(t)
+        local suffix = t.hour < 12 and "AM" or "PM"
+        return string.format("%02d:%02d:%02d %s", (t.hour - 1) % 12 + 1, t.min, t.sec, suffix)
+    end
+
+    local function utcOffsetText(now)
+        local lt, ut = os.date("*t", now), os.date("!*t", now)
+        local dayDiff = lt.yday - ut.yday
+        if dayDiff > 1 then dayDiff = -1 elseif dayDiff < -1 then dayDiff = 1 end
+        local minutes = dayDiff * 1440 + (lt.hour - ut.hour) * 60 + (lt.min - ut.min)
+        local sign = minutes < 0 and "-" or "+"
+        minutes = math.abs(minutes)
+        return string.format("UTC%s%02d:%02d", sign, math.floor(minutes / 60), minutes % 60)
+    end
+
+    UI:AddSection("Your Time & Date")
+    local TimePara = UI:AddParagraph("Local Time", "")
+    local DatePara = UI:AddParagraph("Date", "")
+    local DayPara = UI:AddParagraph("Day", "")
+    local ZonePara = UI:AddParagraph("Timezone", "")
+    local UtcPara = UI:AddParagraph("UTC Time", "")
+    local SessionPara = UI:AddParagraph("Session Time", "")
+
+    local last = {}
+    local function put(key, para, text)
+        if last[key] ~= text then
+            last[key] = text
+            setDesc(para, text)
+        end
+    end
+
+    local function update()
+        local now = os.time()
+        local lt = os.date("*t", now)
+        local ut = os.date("!*t", now)
+
+        put("time", TimePara, clock12(lt))
+        put("date", DatePara, string.format("%s %d, %d", MONTHS[lt.month], lt.day, lt.year))
+        put("day", DayPara, string.format("%s  |  Day %d of the year  |  Week %s", DAYS[lt.wday], lt.yday, tostring(os.date("%W", now))))
+        put("zone", ZonePara, utcOffsetText(now))
+        put("utc", UtcPara, string.format("%02d/%02d/%04d  %02d:%02d:%02d", ut.day, ut.month, ut.year, ut.hour, ut.min, ut.sec))
+
+        local s = math.max(0, now - startTime)
+        put("session", SessionPara, string.format("%dh %dm %ds", math.floor(s / 3600), math.floor(s / 60) % 60, s % 60))
+    end
+
+    pcall(update)
+    while task.wait(1) do
+        pcall(update)
+    end
+end
+
+task.spawn(function()
+    local ok, err = pcall(ZenTimeInit, tbl.Info)
+    if not ok then warn("[LOVEBINH][Time] failed to start: " .. tostring(err)) end
+end)
+
+-- ===== Secret Quest Module =====
+local function SecretQuestInit(UI)
+    local currentJobId = tostring(game.JobId)
+    if env.SecretQuestJobLock == currentJobId then
+        warn("[SecretQuest] An instance is already running in this server.")
+        return
+    end
+    env.SecretQuestJobLock = currentJobId
+    env.SecretQuestLoaded = true
+    env.SecretQuestJobId = currentJobId
+
+    local CommF = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_")
+    getgc = getgc or function() return {} end
+    islclosure = islclosure or function() return false end
+    getupvalues = getupvalues or (debug and debug.getupvalues) or function() return {} end
+
+    local Runtime = {
+        Version = "1.0.0",
+        Enabled = false,
+        Mode = "IDLE",
+        Step = "Idle",
+        Status = "Ready",
+        LastNotice = "",
+        CurrentTween = nil,
+        TweenGoal = nil,
+        LastMeaningfulProgress = tick(),
+        LastSoftRecovery = 0,
+        LastSignature = "",
+        FinaleLastRequest = 0,
+        XMark = { treeSince = nil, hits = 0, lastHit = 0 },
+    }
+
+    local SETTINGS_DIR = "SecretQuest"
+    local SETTINGS_FILE = SETTINGS_DIR .. "/settings_" .. tostring(plr.UserId) .. ".json"
+    local DEFAULT_TWEEN_SPEED = 200
+    local SCRIPT_URL = ""
+    local autoExecSetFile
+
+    local Settings = {
+        ["Auto Secret Quest"] = false,
+        ["Select Weapon"] = "Melee",
+        ["Select Team"] = "Marines",
+        ["Tween Speed"] = DEFAULT_TWEEN_SPEED,
+        ["Use Portal Fruit Teleport"] = false,
+        ["Hidden Hop Dead Hour"] = true,
+        ["Select Bait"] = "Basic Bait",
+        ["Anti AFK"] = true,
+        ["Auto Turn On Buso"] = true,
+        ["Auto Turn On Observation"] = true,
+        ["Auto Turn On V3"] = true,
+        ["Auto Turn On V4"] = true,
+    }
+
+    local ConfigSQ = {
+        Weapon = Settings["Select Weapon"],
+        Raid = { Enabled = false },
+    }
+
+    local function loadSettings()
+        if type(isfile) ~= "function" or type(readfile) ~= "function" then return end
+        pcall(function()
+            if not isfile(SETTINGS_FILE) then return end
+            local saved = HttpService:JSONDecode(readfile(SETTINGS_FILE))
+            if type(saved) ~= "table" then return end
+            for key, val in pairs(saved) do
+                if Settings[key] ~= nil then Settings[key] = val end
+            end
+        end)
+        if Settings["Select Weapon"] ~= "Sword" then Settings["Select Weapon"] = "Melee" end
+        if Settings["Select Team"] ~= "Pirates" then Settings["Select Team"] = "Marines" end
+        Settings["Tween Speed"] = DEFAULT_TWEEN_SPEED
+        ConfigSQ.Weapon = Settings["Select Weapon"]
+    end
+    loadSettings()
+
+    local function getQueueOnTeleport()
+        return env.queue_on_teleport or (syn and syn.queue_on_teleport) or queueonteleport or (fluxus and fluxus.queue_on_teleport)
+    end
+
+    autoExecSetFile = function(enabled)
+        if not enabled then
+            Runtime.AutoExecQueuedJob = nil
+            return true
+        end
+        if type(SCRIPT_URL) ~= "string" or SCRIPT_URL == "" then return false end
+        if Runtime.AutoExecQueuedJob == tostring(game.JobId) then return true end
+        local queue = getQueueOnTeleport()
+        if type(queue) ~= "function" then return false end
+        local loader = "task.spawn(function() repeat task.wait(0.5) until game:IsLoaded(); pcall(function() loadstring(game:HttpGet(" .. string.format("%q", SCRIPT_URL) .. "))() end) end)"
+        local ok = pcall(queue, loader)
+        if ok then Runtime.AutoExecQueuedJob = tostring(game.JobId) end
+        return ok
+    end
+
+    SaveSettings = function(key, val)
+        Settings[key] = val
+        pcall(function()
+            if type(makefolder) == "function" and type(isfolder) == "function" and not isfolder(SETTINGS_DIR) then
+                makefolder(SETTINGS_DIR)
+            end
+            if type(writefile) == "function" then
+                writefile(SETTINGS_FILE, HttpService:JSONEncode(Settings))
+            end
+        end)
+        if key == "Auto Secret Quest" then
+            pcall(autoExecSetFile, val == true)
+        end
+    end
+
+    if Settings["Auto Secret Quest"] then
+        pcall(autoExecSetFile, true)
+    end
+
+    QuestLog = function(scope, text)
+        print(("[SecretQuest/%s] %s"):format(tostring(scope), tostring(text)))
+    end
+    QuestNotify = function(title, text, kind)
+        Runtime.LastNotice = tostring(text or "")
+        print(("[SecretQuest][%s][%s] %s"):format(tostring(kind or "info"), tostring(title or "AutoQuest"), tostring(text or "")))
+    end
+    FormatMagnetTime = function(seconds)
+        seconds = math.max(0, math.floor(tonumber(seconds) or 0))
+        return string.format("%02d:%02d", math.floor(seconds / 60), seconds % 60)
+    end
+
+    local teamAttempted = false
+    local function EnsureSelectedTeam(force)
+        local cur = plr.Team and plr.Team.Name or nil
+        if cur == "Pirates" or cur == "Marines" then return true end
+        if teamAttempted and not force then return false end
+        teamAttempted = true
+        return (pcall(function() CommF:InvokeServer("SetTeam", Settings["Select Team"]) end))
+    end
+
+    task.spawn(function()
+        task.wait(0.5)
+        while true do
+            EnsureSelectedTeam(false)
+            task.wait(2)
+        end
+    end)
+
+    local tbl3 = { LastCall = 0 }
+    local TweenManager = { PauseUntil = 0 }
+    local MOVE_PROXY_NAME = "SecretQuest_OptimizedTweenPart"
+    local MoveState = { Tween = nil, Goal = nil, Proxy = nil, Active = false, Hold = false, HoldCFrame = nil, HoldWasAnchored = nil, Token = 0, Root = nil }
+
+    local function getCharacter()
+        local c = plr.Character or plr.CharacterAdded:Wait()
+        local hrp = c:WaitForChild("HumanoidRootPart")
+        local hum = c:FindFirstChildOfClass("Humanoid") or c:WaitForChild("Humanoid")
+        return c, hrp, hum
+    end
+
+    local function getTweenProxy()
+        local p = workspace:FindFirstChild(MOVE_PROXY_NAME)
+        if p and p:IsA("BasePart") then
+            MoveState.Proxy = p
+            return p
+        end
+        p = Instance.new("Part")
+        p.Name = MOVE_PROXY_NAME
+        p.Size = Vector3.one
+        p.Anchored = true
+        p.CanCollide = false
+        p.CanTouch = false
+        p.CanQuery = false
+        p.CastShadow = false
+        p.Massless = true
+        p.Transparency = 1
+        p.Parent = workspace
+        MoveState.Proxy = p
+        return p
+    end
+
+    local function addFloatForce(hrp)
+        if not hrp then return end
+        local force = hrp:FindFirstChild("FloatForce")
+        if not force then
+            force = Instance.new("BodyVelocity")
+            force.Name = "FloatForce"
+            force.Velocity = Vector3.zero
+            force.MaxForce = Vector3.new(100000, 100000, 100000)
+            force.P = 10000
+            force.Parent = hrp
+        else
+            if force.Velocity.Magnitude > 0.01 then force.Velocity = Vector3.zero end
+            local wanted = Vector3.new(100000, 100000, 100000)
+            if force.MaxForce ~= wanted then force.MaxForce = wanted end
+        end
+    end
+
+    local function removeFloatForce()
+        local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            local force = hrp:FindFirstChild("FloatForce")
+            if force then pcall(function() force:Destroy() end) end
+            pcall(function()
+                hrp.AssemblyLinearVelocity = Vector3.zero
+                hrp.AssemblyAngularVelocity = Vector3.zero
+            end)
+        end
+    end
+
+    local function stopMove(keepForce)
+        MoveState.Token += 1
+        local tw = MoveState.Tween
+        local holdRoot = MoveState.Root
+        local wasHolding = MoveState.Hold
+        local prevAnchored = MoveState.HoldWasAnchored
+
+        if wasHolding and holdRoot and holdRoot.Parent then
+            pcall(function()
+                holdRoot.Anchored = prevAnchored == true
+                holdRoot.AssemblyLinearVelocity = Vector3.zero
+                holdRoot.AssemblyAngularVelocity = Vector3.zero
+            end)
+        end
+
+        MoveState.Tween = nil
+        Runtime.CurrentTween = nil
+        Runtime.TweenGoal = nil
+        MoveState.Active = false
+        MoveState.Hold = false
+        MoveState.HoldCFrame = nil
+        MoveState.HoldWasAnchored = nil
+        MoveState.Root = nil
+
+        if tw then
+            pcall(function() tw:Cancel(); tw:Destroy() end)
+        end
+        if not keepForce then
+            removeFloatForce()
+        end
+    end
+
+    TweenManager.CancelTweenOnly = function() stopMove(false) end
+    TweenManager.CancelCurrent = function() stopMove(false) end
+    StopTweenNow = function() stopMove(false) end
+
+    local function startProxyTween(goal, speed)
+        local c, hrp, hum = getCharacter()
+        if not hrp or not hum or hum.Health <= 0 then return false end
+        local dist = (hrp.Position - goal.Position).Magnitude
+        if dist <= 5 then
+            stopMove(true)
+            hrp.CFrame = goal
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            hrp.AssemblyAngularVelocity = Vector3.zero
+            removeFloatForce()
+            return true
+        end
+        stopMove(true)
+        local proxy = getTweenProxy()
+        proxy.CFrame = hrp.CFrame
+        local token = MoveState.Token + 1
+        MoveState.Token = token
+        MoveState.Active = true
+        MoveState.Hold = false
+        MoveState.Goal = goal
+        MoveState.Root = hrp
+        addFloatForce(hrp)
+
+        local actualSpeed = math.clamp(tonumber(speed) or DEFAULT_TWEEN_SPEED, 30, 220)
+        local duration = math.max(dist / actualSpeed, 0.05)
+        local tw = TweenService:Create(proxy, TweenInfo.new(duration, Enum.EasingStyle.Linear, Enum.EasingDirection.Out), { CFrame = goal })
+        MoveState.Tween = tw
+        Runtime.CurrentTween = tw
+        Runtime.TweenGoal = goal
+        tbl3.LastCall = tick()
+
+        tw.Completed:Connect(function(playback)
+            if MoveState.Token ~= token or MoveState.Tween ~= tw then return end
+            local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+            if root and playback == Enum.PlaybackState.Completed then
+                root.CFrame = goal
+                root.AssemblyLinearVelocity = Vector3.zero
+                root.AssemblyAngularVelocity = Vector3.zero
+            end
+            MoveState.Tween = nil
+            Runtime.CurrentTween = nil
+            Runtime.TweenGoal = nil
+            MoveState.Active = false
+            MoveState.Goal = nil
+            MoveState.Root = nil
+            removeFloatForce()
+            pcall(function() tw:Destroy() end)
+        end)
+
+        tw:Play()
+        return true
+    end
+
+    ToTarget = function(goal, speed)
+        if typeof(goal) ~= "CFrame" or Runtime.HopInProgress then return false end
+        if tick() < (TweenManager.PauseUntil or 0) then return false end
+        local _, hrp, hum = getCharacter()
+        if hum.Health <= 0 then return false end
+        if hum.Sit then hum.Sit = false; task.wait() end
+        Runtime.Status = "Stable tween " .. math.floor((hrp.Position - goal.Position).Magnitude) .. " studs"
+        return startProxyTween(goal, speed)
+    end
+
+    RunService.Stepped:Connect(function()
+        if not MoveState.Active then return end
+        local _, hrp, hum = getCharacter()
+        if not hrp or not hum or hum.Health <= 0 or (MoveState.Root and MoveState.Root ~= hrp) then
+            stopMove(false)
+            return
+        end
+        if MoveState.Hold and MoveState.HoldCFrame then
+            if not hrp.Anchored then hrp.Anchored = true end
+            hrp.CFrame = MoveState.HoldCFrame
+        elseif MoveState.Proxy and MoveState.Proxy.Parent then
+            addFloatForce(hrp)
+            hrp.CFrame = MoveState.Proxy.CFrame
+        end
+    end)
+
+    UI:AddSection("Secret Quest Control")
+    local sqStatusPara = UI:AddParagraph("Secret Quest Status", "Idle")
+    UI:AddToggle({
+        Name = "Auto Secret Quest",
+        Description = "Automate First Sea secret quests safely",
+        Default = Settings["Auto Secret Quest"] == true,
+        Callback = function(vOn)
+            Settings["Auto Secret Quest"] = vOn == true
+            Runtime.Enabled = vOn == true
+            SaveSettings("Auto Secret Quest", vOn == true)
+            sqStatusPara:SetDesc(vOn and "Running..." or "Idle")
+        end,
+    })
+    UI:AddDropdown({
+        Name = "Select Weapon",
+        Options = { "Melee", "Sword" },
+        Default = Settings["Select Weapon"],
+        Callback = function(w)
+            Settings["Select Weapon"] = w
+            ConfigSQ.Weapon = w
+            SaveSettings("Select Weapon", w)
+        end,
+    })
+    UI:AddDropdown({
+        Name = "Select Team",
+        Options = { "Marines", "Pirates" },
+        Default = Settings["Select Team"],
+        Callback = function(t)
+            Settings["Select Team"] = t
+            SaveSettings("Select Team", t)
+            EnsureSelectedTeam(true)
+        end,
+    })
+    UI:AddToggle({
+        Name = "Anti AFK",
+        Default = Settings["Anti AFK"] == true,
+        Callback = function(vOn)
+            Settings["Anti AFK"] = vOn == true
+            SaveSettings("Anti AFK", vOn == true)
+        end,
+    })
+
+    plr.Idled:Connect(function()
+        if not Settings["Anti AFK"] then return end
+        pcall(function()
+            VirtualUser:CaptureController()
+            VirtualUser:ClickButton2(Vector2.zero)
+        end)
+    end)
+end
+
+task.spawn(function()
+    local ok, err = pcall(SecretQuestInit, tbl.SecretQuest)
+    if not ok then warn("[LOVEBINH][SecretQuest] failed to start: " .. tostring(err)) end
+end)
