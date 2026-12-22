@@ -2,7 +2,7 @@
      My scripts are ALWAYS free and keyless.
      If you find my features or code behind a key system, it's a stolen re-upload, not mine. ]]
 local CHANGELOG = {
-	{"2026-12-22", "Bản v5: Intro Lamborghini đen-vàng, tối ưu FPS Boost; hiệu chỉnh tên tiền tệ/vật phẩm theo thuật ngữ game, bỏ mã Shop Hội/Đấu trường tự đoán và chỉ dùng danh mục + ID do TokenShop trong game cung cấp."},
+	{"2026-12-22", "Bản v5: Tối ưu FPS Boost; hiệu chỉnh tên tiền tệ/vật phẩm theo thuật ngữ game, bỏ mã Shop Hội/Đấu trường tự đoán và chỉ dùng danh mục + ID do TokenShop trong game cung cấp."},
 	{"2026-12-22", "Bản v4: Nâng cấp Shop Hội & Shop Đấu trường thành công tắc chọn mua trực tiếp (không cần nhập tên tay), hiển thị đúng 100% tên & giá vật phẩm đọc thẳng từ dữ liệu game (TokenShop, Defs, Equip, Crests, Pets, Ramen), thêm nút Chọn/Bỏ chọn tất cả & Mua ngay, thêm bảng tra cứu vật phẩm Shop, nút Thoát khẩn cấp về Vô hạn, nút Nhận mọi phần thưởng ngay, và chế độ Giảm lag FPS Boost."},
 	{"2026-12-22", "Bản v3: Gọi đúng tên từng vật phẩm (Tướng, Trang bị, Bùa, Pet, Cuộn XP, Đá/Quặng, Trứng, Chìa khóa, Đồ ăn Ramen, Vật phẩm shop), thêm Quét & hiển thị túi đồ trực tiếp, Lọc vật phẩm theo tên/mã, Tự động nâng cấp/bán thông minh hơn, Watchdog chống kẹt, chạy thử 1 chế độ bỏ qua cooldown, và thống kê KC/giờ trên Panel."},
 	{"2026-12-19", "Mới: tự đổi tướng Secret / Divine (chỉ tướng mới, hoặc cả tăng cấp), kiểu đội Cổ điển (1 đỡ đòn, 2 chiến binh, 1 hồi máu), tùy chọn Ưu tiên độ hiếm cao nhất, và trang bị chọn theo vai trò tướng (hỗ trợ nhận chỉ số hỗ trợ, đỡ đòn nhận chỉ số đỡ đòn)."},
@@ -46,7 +46,7 @@ local G = getgenv()
 if G.HAPL and G.HAPL.Unload then pcall(G.HAPL.Unload) end
 local H = {conns = {}, insts = {}, alive = true, paused = false, queued = false, startedAt = os.clock()}
 G.HAPL = H
-print("[Anime Pixel Legends Hub] by Stizzyyy · always free & keyless · rscripts.net/@Stizzyyy | Release stz-v5-20261222 | Author stz-auth-v1")
+print("[Lamborghini (APL)] by Stizzyyy · always free & keyless · rscripts.net/@Stizzyyy | Release stz-v5-20261222 | Author stz-auth-v1")
 function H.Unload() H.alive = false for _, c in ipairs(H.conns) do pcall(c.Disconnect, c) end for _, i in ipairs(H.insts) do pcall(i.Destroy, i) end end
 
 local Players = game:GetService("Players")
@@ -255,71 +255,7 @@ local function dragify(handle, frame)
 	conn(UIS.InputEnded, function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag = false end end)
 end
 
------------------------------------------------------------------ Lamborghini intro / splash (v5)
-local Intro = inst("Frame", {Name = "LamborghiniIntro", Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0, 0),
-	BackgroundColor3 = Color3.fromRGB(5, 6, 8), BorderSizePixel = 0, ZIndex = 200}, Gui)
-local introGrad = inst("UIGradient", {Rotation = 90, Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(24, 22, 16)),
-	ColorSequenceKeypoint.new(0.48, Color3.fromRGB(7, 8, 10)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(1, 2, 4)),
-})}, Intro)
-local introGlow = inst("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.43),
-	Size = UDim2.fromOffset(300, 300), BackgroundColor3 = Color3.fromRGB(190, 145, 42),
-	BackgroundTransparency = 0.9, BorderSizePixel = 0, ZIndex = 201}, Intro)
-corner(introGlow, "pill")
-inst("UIStroke", {Color = Color3.fromRGB(218, 176, 78), Thickness = 2, Transparency = 0.45}, introGlow)
-local crest = inst("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.22, 0),
-	Size = UDim2.fromOffset(96, 112), BackgroundColor3 = Color3.fromRGB(18, 17, 13), BorderSizePixel = 0, ZIndex = 202}, Intro)
-corner(crest, 18)
-local crestStroke = inst("UIStroke", {Color = Color3.fromRGB(218, 176, 78), Thickness = 2, Transparency = 0.08}, crest)
-inst("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(64, 51, 25), Color3.fromRGB(10, 10, 10))}, crest)
-local crestMark = inst("TextLabel", {BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1),
-	Text = "♉", Font = Enum.Font.GothamBlack, TextSize = 62, TextColor3 = Color3.fromRGB(235, 195, 105),
-	TextStrokeColor3 = Color3.fromRGB(70, 48, 15), TextStrokeTransparency = 0.25, ZIndex = 203}, crest)
-local introBrand = inst("TextLabel", {BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0.52, 0), Size = UDim2.new(0.9, 0, 0, 42),
-	Text = "L A M B O R G H I N I", Font = Enum.Font.GothamBlack, TextSize = 25,
-	TextColor3 = Color3.fromRGB(235, 195, 105), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 202}, Intro)
-local introSub = inst("TextLabel", {BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0.61, 0), Size = UDim2.new(0.9, 0, 0, 24),
-	Text = "ANIME PIXEL LEGENDS  ·  HUB V5", Font = Enum.Font.GothamMedium, TextSize = 12,
-	TextColor3 = Color3.fromRGB(190, 183, 164), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 202}, Intro)
-local introLine = inst("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.72, 0),
-	Size = UDim2.new(0, 0, 0, 3), BackgroundColor3 = Color3.fromRGB(224, 178, 75), BorderSizePixel = 0, ZIndex = 202}, Intro)
-corner(introLine, "pill")
-local introHint = inst("TextLabel", {BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0.77, 0), Size = UDim2.new(0.9, 0, 0, 22),
-	Text = "ĐANG KHỞI TẠO GIAO DIỆN...", Font = Enum.Font.Gotham, TextSize = 10,
-	TextColor3 = Color3.fromRGB(150, 145, 130), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 202}, Intro)
-local streaks = {}
-for i = 1, 7 do
-	local st = inst("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, (i - 4) * 115, 0.9, 0),
-		Size = UDim2.fromOffset(42 + i * 8, 1), BackgroundColor3 = Color3.fromRGB(211, 169, 78),
-		BackgroundTransparency = 0.72, BorderSizePixel = 0, Rotation = -12, ZIndex = 201}, Intro)
-	streaks[#streaks + 1] = st
-end
-local function playLamborghiniIntro()
-	task.spawn(function()
-		if not H.alive then return end
-		tween(crest, 0.65, {Position = UDim2.new(0.5, 0, 0.19, 0)}, Enum.EasingStyle.Back)
-		tween(crest, 0.7, {BackgroundTransparency = 0}, Enum.EasingStyle.Quad)
-		tween(introGlow, 1.1, {BackgroundTransparency = 0.82, Size = UDim2.fromOffset(360, 360)})
-		tween(introLine, 1.15, {Size = UDim2.new(0.42, 0, 0, 3)}, Enum.EasingStyle.Quart)
-		for i, st in ipairs(streaks) do
-			tween(st, 0.8 + i * 0.04, {Position = st.Position + UDim2.fromOffset((i - 4) * 28, -24), BackgroundTransparency = 0.9})
-		end
-		task.wait(2.65)
-		if not H.alive or not Intro.Parent then return end
-		tween(Intro, 0.45, {BackgroundTransparency = 1})
-		for _, o in ipairs(Intro:GetDescendants()) do
-			if o:IsA("TextLabel") then tween(o, 0.35, {TextTransparency = 1, TextStrokeTransparency = 1})
-			elseif o:IsA("Frame") then tween(o, 0.35, {BackgroundTransparency = 1})
-			elseif o:IsA("UIStroke") then tween(o, 0.35, {Transparency = 1}) end
-		end
-		task.wait(0.5)
-		if Intro.Parent then Intro:Destroy() end
-	end)
-end
+-- Intro thương hiệu đã được bỏ theo yêu cầu; mở thẳng giao diện Hub.
 
 ----------------------------------------------------------------- window
 local Win = inst("Frame", {Size = UDim2.fromOffset(620, 430), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BorderSizePixel = 0, Active = true, BackgroundColor3 = WHITE}, Gui)
@@ -340,7 +276,7 @@ do
 end
 
 local Top = inst("Frame", {Size = UDim2.new(1, 0, 0, 70), BackgroundTransparency = 1}, Win)
-th(inst("TextLabel", {Text = "Lamborghini Hub v5", FontFace = face(BOLD), TextSize = 19, BackgroundTransparency = 1,
+th(inst("TextLabel", {Text = "Lamborghini (APL) v5", FontFace = face(BOLD), TextSize = 19, BackgroundTransparency = 1,
 	Position = UDim2.fromOffset(20, 30), Size = UDim2.new(0, 360, 0, 26), TextXAlignment = Enum.TextXAlignment.Left}, Top), "TextColor3", "text")
 th(inst("TextLabel", {Text = UIS.KeyboardEnabled and "RightShift để ẩn/hiện · F6 tạm dừng" or "", FontFace = face(MED), TextSize = 11, BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 30), Size = UDim2.new(0, 240, 0, 26), TextXAlignment = Enum.TextXAlignment.Right}, Top), "TextColor3", "muted")
@@ -2329,7 +2265,7 @@ T:button("Tắt mọi tính năng tự động", function()
 	S.WaveReset = 0
 	local Gv = getgenv and getgenv() or _G
 	if Gv.StizzyyyAutoReconnect and Gv.StizzyyyAutoReconnect.setEnabled then pcall(Gv.StizzyyyAutoReconnect.setEnabled, false) end
-	save() notify("Anime Pixel Legends Hub", "Đã tắt mọi tính năng tự động", C.clay)
+	save() notify("Lamborghini (APL)", "Đã tắt mọi tính năng tự động", C.clay)
 end)
 T:section("Cấu hình")
 local cfgBox = T:input("Nội dung cấu hình", "dán cấu hình + Enter để nhập", function(t, enter)
@@ -2381,7 +2317,7 @@ end)
 conn(UIS.InputBegan, function(i, gp)
 	if gp then return end
 	if i.KeyCode == Enum.KeyCode.RightShift then Win.Visible = not Win.Visible
-	elseif i.KeyCode == Enum.KeyCode.F6 then H.paused = not H.paused notify("Anime Pixel Legends Hub", H.paused and "Đã tạm dừng · F6 để tiếp tục" or "Đã tiếp tục", C.clay) end
+	elseif i.KeyCode == Enum.KeyCode.F6 then H.paused = not H.paused notify("Lamborghini (APL)", H.paused and "Đã tạm dừng · F6 để tiếp tục" or "Đã tiếp tục", C.clay) end
 end)
 local RELOAD = 'if not game:IsLoaded() then game.Loaded:Wait() end task.wait(3) pcall(function() loadstring(game:HttpGet("https://pastefy.app/1MvUMidY/raw?t=" .. os.time()))() end)'
 local function queueReload() if queue_on_teleport and S.ReloadTP and not H.queued then H.queued = true pcall(queue_on_teleport, RELOAD) end end
@@ -2456,7 +2392,7 @@ task.spawn(function()
 			for i = 1, math.min(3, #SES.log) do lines[#lines + 1] = "<font transparency=\"0.35\">" .. SES.log[i] .. "</font>" end
 			panel.Visible = S.Panel
 			panel.BackgroundColor3, pl.TextColor3 = C.bg, C.text
-			pl.Text = string.format("<b><font color=\"%s\">Lamborghini Hub v5</font></b>%s\n", hex, H.paused and "  · <b>tạm dừng</b>" or "") .. table.concat(lines, "\n")
+			pl.Text = string.format("<b><font color=\"%s\">Lamborghini (APL) v5</font></b>%s\n", hex, H.paused and "  · <b>tạm dừng</b>" or "") .. table.concat(lines, "\n")
 			luckLabel(string.format("Triệu hồi miễn phí: %s · phiên này: %d lượt, đã tiêu %s Kim cương", freeTxt(free), SES.summons, fmt(SES.spent)))
 			local q = {} for n, v in pairs(B.last) do q[#q + 1] = "<b>" .. n .. "</b>  " .. tostring(v) end
 			sesLabel((#SES.log > 0 and table.concat(SES.log, "\n") or "Chưa làm gì.") .. (#q > 0 and ("\n\n" .. table.concat(q, "\n")) or ""))
@@ -2477,6 +2413,6 @@ function H.Unload()
 	pcall(Gui.Destroy, Gui)
 	if G.HAPL == H then G.HAPL = nil end
 end
-notify("Anime Pixel Legends Hub", "Đã tải v5 Lamborghini Edition · Intro mới · FPS Boost có thể khôi phục · RightShift = mở menu · F6 = tạm dừng", C.clay)
+notify("Lamborghini (APL)", "Đã tải Lamborghini (APL) v5 · FPS Boost có thể khôi phục · RightShift = mở menu · F6 = tạm dừng", C.clay)
 end
 HubBody()
