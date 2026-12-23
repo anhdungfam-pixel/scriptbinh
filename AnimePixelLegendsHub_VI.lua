@@ -149,10 +149,9 @@ local S = {
 local DEFAULT_S = {}
 for k, v in pairs(S) do DEFAULT_S[k] = type(v) == "table" and table.clone(v) or v end
 
--- Cấu hình cục bộ được tách theo UserId Roblox (ổn định hơn username).
--- Lưu ý: file executor không tự đồng bộ giữa các thiết bị.
+-- Hồ sơ cấu hình riêng theo Roblox UserId. Đây là lưu cục bộ trên thiết bị;
+-- đồng bộ giữa nhiều thiết bị cần backend đám mây được cấu hình riêng.
 local PROFILE_ID = tostring(LP.UserId)
-local PROFILE_NAME = tostring(LP.Name)
 local CFG = "Lamborghini_APL_" .. PROFILE_ID .. ".json"
 pcall(function() local t = Http:JSONDecode(readfile(CFG)) for k, v in pairs(t) do if S[k] ~= nil and type(v) == type(S[k]) then S[k] = type(v) == "table" and table.clone(v) or v end end end)
 H.S = S
@@ -181,7 +180,6 @@ end
 ----------------------------------------------------------------- UI library (glass)
 local C = {}
 local PRESETS = {
-	{name = "Lamborghini Bright", bg = "242424", side = "303030", card = "414141", stroke = "707070", text = "FFFFFF", muted = "D0D0D0", primary = "F5C542", secondary = "FF9F1C"},
 	{name = "Claude Glass",   bg = "141311", side = "1E1C1A", card = "2A2724", stroke = "4A453F", text = "F2EEE6", muted = "9A948A", primary = "D97757", secondary = "F2B880"},
 	{name = "ChatGPT / Codex", bg = "0D0D0D", side = "171717", card = "212121", stroke = "3A3A3A", text = "ECECEC", muted = "8E8EA0", primary = "10A37F", secondary = "74AA9C"},
 	{name = "Solara",         bg = "0E0B16", side = "161224", card = "201A33", stroke = "3B3157", text = "F1EEFA", muted = "A39BBF", primary = "9D5CFF", secondary = "5B8CFF"},
@@ -190,11 +188,9 @@ local PRESETS = {
 	{name = "Grok",           bg = "000000", side = "0A0A0A", card = "151515", stroke = "2F2F2F", text = "FFFFFF", muted = "8B8B8B", primary = "E7E9EA", secondary = "6E6E6E"},
 }
 local THEME_FILE = "StizzyyyUI.json"
-local TH = {preset = "Lamborghini Bright", glass = 8}
+local TH = {preset = "Claude Glass", glass = 20}
 pcall(function() local t = Http:JSONDecode(readfile(THEME_FILE)) for k, v in pairs(t) do TH[k] = v end end)
--- Chuyển giao diện Claude Glass cũ sang preset sáng, dễ đọc hơn.
-if TH.preset == "Claude Glass" then TH.preset = "Lamborghini Bright" end
-TH.glass = math.clamp(tonumber(TH.glass) or 8, 8, 20)
+TH.glass = math.clamp(tonumber(TH.glass) or 20, 20, 45)
 local function presetOf(n) for _, p in ipairs(PRESETS) do if p.name == n then return p end end return PRESETS[1] end
 local function hex(h) local ok, c = pcall(Color3.fromHex, tostring(h or "")) return ok and c or nil end
 local function loadTheme()
@@ -265,9 +261,9 @@ end
 -- Intro thương hiệu đã được bỏ theo yêu cầu; mở thẳng giao diện Hub.
 
 ----------------------------------------------------------------- window
-local Win = inst("Frame", {Size = UDim2.fromOffset(620, 430), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BorderSizePixel = 0, Active = true, BackgroundColor3 = C.bg}, Gui)
+local Win = inst("Frame", {Size = UDim2.fromOffset(620, 430), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BorderSizePixel = 0, Active = true, BackgroundColor3 = WHITE}, Gui)
 glassy(Win)
-corner(Win, 12) rim(Win, 0.42)
+corner(Win, 12) rim(Win, 0.72)
 local winGrad = inst("UIGradient", {Rotation = 90}, Win)
 painter(function() winGrad.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, C.bg:Lerp(WHITE, 0.2)), ColorSequenceKeypoint.new(0.45, C.bg:Lerp(WHITE, 0.07)), ColorSequenceKeypoint.new(1, C.bg)}) end)
 local Shadow = inst("ImageLabel", {Image = "rbxassetid://6015897843", ImageColor3 = Color3.new(0, 0, 0), ImageTransparency = 0.78, BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Slice,
@@ -1791,6 +1787,9 @@ end)
 ----------------------------------------------------------------- menu
 local hop
 local T = UI.tab("Chơi")
+T:section("Tổng quan 7 tính năng")
+T:label("1. Auto Farm nâng cao: dùng hàng đợi chế độ, tự động chiến đấu và tiến trình cốt truyện.\n2. Auto Boss: Raid, Boss Rush, Elemental Rush, Boss thế giới, Boss hội và Boss bí mật.\n3. Auto Collect: nhận phần thưởng, mở túi quà và thu thập vật phẩm được game hỗ trợ.\n4. Auto Upgrade: tự nâng cấp trang bị, lên cấp tướng và quản lý Bùa.\n5. Lưu cấu hình theo UserId: tự tải/lưu trên thiết bị hiện tại; đồng bộ nhiều máy cần máy chủ đám mây.\n6. FPS Boost Pro: giảm hiệu ứng và có thể khôi phục thiết lập khi tắt.\n7. Bảng điều khiển nổi: Panel trực tiếp có thể kéo thả.")
+T:button("Hiện bảng điều khiển nổi", function() S.Panel = true save() notify("Lamborghini (APL)", "Đã bật bảng điều khiển nổi", C.clay) end)
 T:section("Chiến đấu")
 T:toggle("Tự động kỹ năng đặc biệt\u{200B}\u{200B}", "AutoSpecials", save, "Bật kỹ năng đặc biệt tự động của game.")
 T:choice("Tốc độ chiến đấu", "SpeedPick", (function() local t = speedOptions() table.insert(t, "Off") return t end)(), save, "Không bao giờ vượt quá mức tốc độ tài khoản đã mở khóa.", nil, {["Fastest unlocked"] = "Nhanh nhất đã mở", Off = "Tắt"})
